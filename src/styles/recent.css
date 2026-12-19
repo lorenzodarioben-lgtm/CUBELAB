@@ -1,0 +1,279 @@
+.st-log {
+  display: none;
+}
+.speed button.st-trash:enabled:hover,
+.speed button.st-trash:focus-visible {
+  color: var(--fault);
+  background: color-mix(in srgb, var(--fault) 10%, transparent);
+}
+.st-sheet .st-listing .st-trash {
+  border: none;
+  flex: none;
+}
+.st-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.st-entry:nth-child(2) {
+  animation: st-in var(--dur-2) var(--ease-out);
+}
+.st-log .st-time strong {
+  font: 500 18px var(--font-mono);
+  letter-spacing: -0.04em;
+}
+.st-log .st-time small {
+  font: 12px var(--font-mono);
+  flex: 1;
+  text-align: left;
+}
+.st-log .st-time .lucide-trophy {
+  color: var(--green);
+  width: 15px;
+  height: 15px;
+}
+.st-log .st-log-heading {
+  font-weight: 600;
+  gap: 4px;
+  font-size: 16px;
+}
+.st-log .st-log-heading svg {
+  margin-left: auto;
+  color: var(--sub);
+}
+.st-quick,
+.speed .st-more-actions {
+  display: none;
+}
+.st-action-time {
+  font: 500 25px var(--font-mono);
+  text-align: center;
+}
+.st-action-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.st-sheet .st-action-row button[title] {
+  flex-direction: column;
+  gap: 4px;
+  min-height: 60px;
+  min-width: 0;
+  padding: 6px 0;
+  font-size: 13px;
+}
+.st-action-row .st-trash {
+  color: var(--fault);
+}
+@media (max-width: 760px), (hover: none), (max-height: 500px) {
+  .speed .st-more-actions {
+    display: inline-flex;
+    font-size: 13px;
+  }
+  .speed .st-edit-last,
+  .speed .st-edit-last ~ button {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (min-height: 501px) {
+  .speed main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-scramble {
+    grid-area: 1/1;
+  }
+  .st-stage,
+  .st-log,
+  .speed .st-net {
+    grid-area: 2/1;
+  }
+  .st-stage.st-ended {
+    --digit-space: 87cqw;
+  }
+  .st-log {
+    container-type: size;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    justify-self: start;
+    width: clamp(154px, 15vw, 225px);
+    margin-left: clamp(16px, 3vw, 64px);
+    position: relative;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .st-log:not([inert]) > * {
+    pointer-events: auto;
+  }
+  .speed .st-net {
+    position: relative;
+    inset: auto;
+    align-self: center;
+    justify-self: end;
+    margin-right: clamp(16px, 3vw, 64px);
+    width: clamp(155px, 17vw, 254px);
+    height: min(82%, clamp(132px, 14vw, 212px));
+  }
+  .st-log-heading {
+    margin-bottom: 7px;
+  }
+  .st-entry {
+    border-top: 1px solid var(--stroke);
+  }
+  .st-log .st-time {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 12px;
+    min-height: clamp(41px, 5.1dvh, 56px);
+    gap: 12px;
+  }
+  .st-log .st-entry:nth-child(2) small {
+    color: var(--ink);
+  }
+  .st-entry:is(:hover, :focus-within) {
+    z-index: 1;
+  }
+  .st-quick {
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--stroke);
+    background: var(--raised);
+    box-shadow: var(--shadow-float);
+    border-radius: 7px;
+    padding: 4px;
+    transform: translate(-7px, -50%) scale(0.98);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--dur-1),
+      transform var(--dur-2) var(--ease-out),
+      visibility 0s var(--dur-1);
+  }
+  .st-entry:is(:hover, :focus-within) .st-quick {
+    opacity: 1;
+    transform: translate(0, -50%);
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .st-quick button[title] {
+    font-size: 13px;
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0 7px;
+  }
+  .st-quick .st-trash:hover svg {
+    transform: rotate(-8deg);
+  }
+  @container (height < 345px) {
+    .st-entry:nth-child(n + 6) {
+      display: none;
+    }
+  }
+  @container (height < 280px) {
+    .st-entry:nth-child(n + 5) {
+      display: none;
+    }
+  }
+  @container (height < 213px) {
+    .st-entry:nth-child(n + 4) {
+      display: none;
+    }
+  }
+  @container (height < 150px) {
+    .st-entry:nth-child(n + 3) {
+      display: none;
+    }
+  }
+  @container (height < 96px) {
+    .st-entry {
+      display: none;
+    }
+  }
+  @container (width < 202px) {
+    .st-log .st-time strong {
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+    .st-log .st-time {
+      gap: 5px;
+    }
+    .st-log .st-log-heading {
+      font-size: 14px;
+    }
+  }
+}
+@media (max-width: 760px) and (min-height: 700px) {
+  .speed main:has(.st-log .st-entry + .st-entry) {
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  }
+  .st-log:has(.st-entry + .st-entry) {
+    display: flex;
+    justify-self: center;
+    align-items: center;
+    gap: clamp(0px, 2vw - 8px, 5px);
+    width: max-content;
+    max-width: 94vw;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .st-log .st-time {
+    padding: 0 clamp(4px, 3vw - 6px, 8px);
+    color: var(--sub);
+    white-space: nowrap;
+  }
+  .st-log .st-time strong {
+    font-size: clamp(13px, 3.6vw, 14px);
+  }
+  .st-log .st-time:has(.lucide-trophy) {
+    color: var(--green);
+  }
+  .st-log .st-time .lucide-trophy {
+    position: absolute;
+    opacity: 0;
+  }
+  .st-log .st-log-heading {
+    padding: 0 5px;
+    font-size: 14px;
+  }
+  .st-log .st-log-heading span,
+  .st-log .st-time small {
+    display: none;
+  }
+}
+@media (hover: none) {
+  .st-quick {
+    display: none;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .speed :is(.st-bottom, .st-label, .st-net, .st-sequence, .st-log, .st-controls, .st-playback) svg,
+  .speed .st-net .st-diagram,
+  .st-summary strong {
+    transition:
+      transform var(--dur-2) var(--ease-out),
+      color var(--dur-2);
+  }
+  .speed :is(.st-bottom, .st-label, .st-controls, .st-playback) button:enabled:hover svg,
+  .st-summary button:enabled:hover strong {
+    transform: translateY(-2px);
+  }
+  .st-log-heading:hover svg,
+  .st-net:hover > svg {
+    transform: translate(2px, -2px);
+  }
+  .st-net:hover .st-diagram {
+    transform: scale(1.045);
+  }
+  .st-sequence button:enabled:first-child:hover svg {
+    transform: translateX(-2px);
+  }
+  .st-sequence button:enabled:last-child:hover svg {
+    transform: translateX(2px);
+  }
+  .speed button:active svg {
+    transform: scale(0.92);
+  }
+}

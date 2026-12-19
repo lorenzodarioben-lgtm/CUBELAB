@@ -1,10 +1,9 @@
 import { CircleHelp, Maximize2, Minimize2, Settings2, Volume2, VolumeX } from 'lucide-react';
 import { useServices, useStudio, useUi } from '../app/context';
 import { toggleZen } from '../app/actions';
-import { LogoMark } from './ui/Logo';
 import { IconButton, Segmented } from './ui/primitives';
 import { EXPERIMENTAL_PUZZLES } from '../core/features';
-import { publicPuzzleEvents, puzzleEvent } from '../core/puzzleCatalog';
+import { publicPuzzleEvents } from '../core/puzzleCatalog';
 import type { PuzzleEventId } from '../core/puzzleCatalog';
 
 export function Header({ puzzle, onPuzzleChange }: { readonly puzzle: PuzzleEventId; readonly onPuzzleChange: (puzzle: PuzzleEventId) => void }) {
@@ -33,15 +32,7 @@ export function Header({ puzzle, onPuzzleChange }: { readonly puzzle: PuzzleEven
 
   return (
     <header className="topbar">
-      <a className="brand" href="/" aria-label="CUBELAB home" onClick={(e) => e.preventDefault()}>
-        <LogoMark size={30} />
-        <span className="brand__word">CUBELAB</span>
-        <span className="brand__rule" aria-hidden />
-        <span className="brand__meta">
-          Studio <span aria-hidden>/</span> {puzzleEvent(puzzle)?.label}
-        </span>
-      </a>
-      <p className="topbar__tagline">The interactive cubing studio.</p>
+
       <nav className="topbar__actions" aria-label="Studio controls">
         {EXPERIMENTAL_PUZZLES &&
         <select className="puzzle-select" aria-label="Puzzle" value={puzzle} onChange={(event) => onPuzzleChange(event.target.value as PuzzleEventId)}>

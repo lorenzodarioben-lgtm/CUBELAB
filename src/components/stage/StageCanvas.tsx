@@ -25,6 +25,8 @@ import { STICKERLESS_REFLECTORS, installStudioEnvironment, renderEnvironment } f
 import { StyleReflections } from '../cube/styleReflections';
 import { renderStickerlessEnvironment, stickerlessWindowIntensity, stickerlessWindowPosition } from './stickerlessEnvironment';
 import type { CubeEngine } from '../../core/engine/cubeEngine';
+import type { Studio } from '../../app/studio';
+import type { Settings } from '../../core/persistence/settings';
 import { STICKERLESS_RENDERER } from '../cube/stickerless2/flag';
 import { V2_STUDIO } from '../cube/stickerless2/studio';
 import { LookPreparer, lookLighting, looksAhead, sameLook } from './lookPreparation';
@@ -164,7 +166,7 @@ function CameraRig({ rig, reduced, transportOpen, zen, frame, floor }: CameraRig
  * layout effects, before the next frame: a frame drawn with the new look's
  * materials and the old look's maps would compile a variant used once.
  */
-function StudioEnvironment({ size, intensity, reflections, hybrid, hybridSize }: { size: number; intensity: number; reflections: StyleReflections; hybrid: boolean; hybridSize: number }) {
+function StudioEnvironment({ size, intensity, reflections, hybrid, hybridSize, fixedLook }: { size: number; intensity: number; reflections: StyleReflections; hybrid: boolean; hybridSize: number; fixedLook: boolean }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const invalidate = useThree((s) => s.invalidate);
@@ -185,6 +187,8 @@ function StudioEnvironment({ size, intensity, reflections, hybrid, hybridSize }:
   const v2 = hybrid && STICKERLESS_RENDERER === 'v2';
   const rebuild = v2 ? restored : 0;
   useLayoutEffect(() => {
+    // The guide only renders stickers. It never needs a second set of reflection maps.
+    if (fixedLook) return;
     if (v2) {
       const maps = renderStickerlessEnvironment(gl, hybridSize, V2_STUDIO.panels, V2_STUDIO.room, { key: V2_STUDIO.key, fill: V2_STUDIO.fill });
       // Maps the context took with it are not freed again.
@@ -216,7 +220,7 @@ function StudioEnvironment({ size, intensity, reflections, hybrid, hybridSize }:
       stickerless.dispose();
     };
     // `rebuild` is not read: a restored context only asks for fresh v2 maps.
-  }, [gl, size, reflections, hybrid, hybridSize, invalidate, v2, rebuild]);
+  }, [gl, size, reflections, hybrid, hybridSize, invalidate, v2, rebuild, fixedLook]);
   return null;
 }
 
@@ -224,7 +228,7 @@ function StudioEnvironment({ size, intensity, reflections, hybrid, hybridSize }:
  * Classic retains its studio lights. Stickerless uses the
  * reviewed finite window, with a matching diffuse key and High-tier shadow.
  */
-function Lighting({ look, reflections }: { look: StageLook; reflections: StyleReflections }) {
+function Lighting({ look, reflections, fixedLook }: { look: StageLook; reflections: StyleReflections; fixedLook: boolean }) {
   // `lookPreparation` compiles each look under this same rig: keep the two in step.
   const { hybrid, shadows, sceneSize, stickerlessSize } = lookLighting(look);
   // v2's studio brings its own key softbox, which the key light matches at its own gain (production's window otherwise).
@@ -264,7 +268,7 @@ function Lighting({ look, reflections }: { look: StageLook; reflections: StyleRe
         shadow-camera-near={1}
         shadow-camera-far={24}
       />}
-      <StudioEnvironment size={sceneSize} intensity={1} reflections={reflections} hybrid={hybrid} hybridSize={stickerlessSize} />
+      <StudioEnvironment size={sceneSize} intensity={1} reflections={reflections} hybrid={hybrid} hybridSize={stickerlessSize} fixedLook={fixedLook} />
     </>
   );
 }
@@ -366,6 +370,7 @@ function DebugBridge({ registry, frame, engine }: { registry: StickerRegistry; f
 }
 
 interface LookPreparationProps {
+  readonly fixedLook: boolean;
   readonly preparer: LookPreparer;
   readonly requested: StageLook;
   readonly shown: StageLook | null;
@@ -380,7 +385,7 @@ interface LookPreparationProps {
  * With the requested look on screen and the page idle, prepares the looks one
  * step away, and frees what no nearby look uses.
  */
-function LookPreparation({ preparer, requested, shown, auto, onShow }: LookPreparationProps) {
+function LookPreparation({ preparer, requested, shown, auto, onShow, fixedLook }: LookPreparationProps) {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
   useEffect(() => preparer.attach(gl, camera), [preparer, gl, camera]);
@@ -408,7 +413,7 @@ function LookPreparation({ preparer, requested, shown, auto, onShow }: LookPrepa
     };
   }, [preparer, requested, pending, onShow]);
   useEffect(() => {
-    if (!shown) return;
+    if (!shown || fixedLook) return;
     const ahead = looksAhead(shown, auto);
     preparer.keep(shown, [requested, ...ahead]);
     if (pending) return;
@@ -426,8 +431,9 @@ function LookPreparation({ preparer, requested, shown, auto, onShow }: LookPrepa
       else window.clearTimeout(idle);
     };
     // `restored` is not read: a restore only asks for the nearby looks again.
-  }, [preparer, shown, requested, pending, auto, restored]);
+  }, [preparer, shown, requested, pending, auto, restored, fixedLook]);
   useEffect(() => {
+    if (fixedLook) return;
     const api = (window as unknown as { __CUBELAB__?: Record<string, unknown> }).__CUBELAB__;
     if (!api) return;
     // Read-only: whether a requested look is still being prepared (the look before it is on screen).
@@ -435,15 +441,17 @@ function LookPreparation({ preparer, requested, shown, auto, onShow }: LookPrepa
     return () => {
       delete api.lookPending;
     };
-  }, [pending]);
+  }, [pending, fixedLook]);
   return null;
 }
 
-function ReadySignal({ onReady }: { onReady: () => void }) {
-  const fired = useRef(false);
+function ReadySignal({ onReady, engine }: { onReady: () => void; engine: SceneProps['engine'] }) {
+  const fired = useRef<SceneProps['engine'] | null>(null);
+  const invalidate = useThree((s) => s.invalidate);
+  useLayoutEffect(() => invalidate(), [engine, invalidate]);
   useFrame(() => {
-    if (!fired.current) {
-      fired.current = true;
+    if (fired.current !== engine) {
+      fired.current = engine;
       onReady();
     }
   });
@@ -471,6 +479,31 @@ export default function StageCanvas({ registry, preview }: StageCanvasProps) {
   const zen = useUi((s) => s.zen);
   const transportOpen = useStudio((s) => s.solver.status !== 'idle');
   const reduced = settings.motion === 'reduce' || (settings.motion === 'system' && systemReduced);
+  const onFirstGesture = useCallback(() => {
+    if (ui.getState().gestureHint) {
+      ui.setState({ gestureHint: false });
+      markGestureHintSeen();
+    }
+  }, [ui]);
+  const onReady = useCallback(() => ui.setState({ renderer: 'ready' }), [ui]);
+  return <CubeScene engine={studio.engine} rig={rig} settings={settings} reduced={reduced} zen={zen}
+    transportOpen={transportOpen} registry={registry} onReady={onReady} controls={{ studio, preview, onFirstGesture }} />;
+}
+
+interface SceneProps {
+  engine: CubeEngine;
+  rig: OrbitRig;
+  settings: Settings;
+  reduced: boolean;
+  zen?: boolean;
+  transportOpen?: boolean;
+  registry: StickerRegistry;
+  onReady: () => void;
+  controls?: { studio: Studio; preview: PreviewSink; onFirstGesture: () => void };
+}
+
+/** Independent engines can share the studio's lighting, materials and animation pipeline. */
+export function CubeScene({ engine, rig, settings, reduced, zen = false, transportOpen = false, registry, onReady, controls }: SceneProps) {
   const [autoDegraded, setAutoDegraded] = useState(false);
   // Auto: full shadows on fine pointers (desktop); touch devices get the medium
   // tier — identical materials, no extra shadow passes. Sustained frame drops
@@ -497,14 +530,6 @@ export default function StageCanvas({ registry, preview }: StageCanvasProps) {
 
   useEffect(() => rig.setSensitivity(settings.orbitSensitivity), [rig, settings.orbitSensitivity]);
 
-  const onFirstGesture = useCallback(() => {
-    if (ui.getState().gestureHint) {
-      ui.setState({ gestureHint: false });
-      markGestureHintSeen();
-    }
-  }, [ui]);
-
-  const onReady = useCallback(() => ui.setState({ renderer: 'ready' }), [ui]);
   const hover = useMemo(() => new HoverState(), []);
   const reflections = useMemo(() => new StyleReflections(), []);
   const frameRef = useRef<THREE.Group>(null);
@@ -529,21 +554,21 @@ export default function StageCanvas({ registry, preview }: StageCanvasProps) {
       aria-hidden
     >
       {settings.quality === 'auto' && <PerformanceMonitor onDecline={() => setAutoDegraded(true)} flipflops={2} />}
-      <LookPreparation preparer={preparer} requested={requested} shown={look} auto={settings.quality === 'auto'} onShow={onShow} />
+      <LookPreparation fixedLook={!controls} preparer={preparer} requested={requested} shown={look} auto={settings.quality === 'auto'} onShow={onShow} />
       <CameraRig rig={rig} reduced={reduced} transportOpen={transportOpen} zen={zen} frame={frameRef} floor={floorRef} />
       {look && (
         <>
-          <Lighting look={look} reflections={reflections} />
+          <Lighting look={look} reflections={reflections} fixedLook={!controls} />
           <group ref={frameRef} name="cube-frame">
             <CubeModel
               reflections={reflections}
-              engine={studio.engine}
+              engine={engine}
               visuals={preparer.visuals(look.tier, look.finish)}
               style={look.style}
               faceLabels={settings.faceLabels}
               registry={registry}
             />
-            <HoverIndicator hover={hover} engine={studio.engine} style={look.style} />
+            {controls && <HoverIndicator hover={hover} engine={engine} style={look.style} />}
           </group>
           <group ref={floorRef} name="floor">
             {/* Mounted once and switched off below the high tier: drei's ContactShadows never frees its
@@ -560,21 +585,21 @@ export default function StageCanvas({ registry, preview }: StageCanvasProps) {
               color="#000000"
             />
             {look.tier !== 'high' && <BlobShadow />}
-            <Celebration reduced={reduced} zen={zen} />
+            {controls && <Celebration reduced={reduced} zen={zen} />}
           </group>
-          <ReadySignal onReady={onReady} />
+          <ReadySignal engine={engine} onReady={onReady} />
         </>
       )}
-      <Interaction
-        studio={studio}
+      {controls && <Interaction
+        studio={controls.studio}
         rig={rig}
         frame={frameRef}
         touchMode={settings.touchMode}
-        preview={preview}
+        preview={controls.preview}
         hover={hover}
-        onFirstGesture={onFirstGesture}
-      />
-      <DebugBridge registry={registry} frame={frameRef} engine={studio.engine} />
+        onFirstGesture={controls.onFirstGesture}
+      />}
+      {controls && <DebugBridge registry={registry} frame={frameRef} engine={engine} />}
     </Canvas>
   );
 }

@@ -1,0 +1,220 @@
+.studio-identity {
+  -webkit-tap-highlight-color: transparent;
+  position: fixed;
+  z-index: 21;
+  left: max(var(--gutter), env(safe-area-inset-left));
+  top: var(--safe-top);
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  view-transition-name: identity;
+  transition: opacity var(--dur-2);
+}
+.studio-identity:has(~ .speed .topbar[inert]) {
+  opacity: 0.46;
+  pointer-events: none;
+  interactivity: inert;
+}
+.studio-identity:has(~ .is-zen, ~ .st-focused) {
+  visibility: hidden;
+}
+.studio-modes {
+  overflow: clip;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  position: relative;
+  background: var(--surface-1);
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  padding: 3px;
+  white-space: nowrap;
+}
+.studio-modes::before {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  background: var(--surface-4);
+  border-radius: 6px;
+  box-shadow:
+    0 1px 3px #0003,
+    inset 0 1px var(--line-2);
+  transition: transform var(--dur-3) cubic-bezier(0.22, 0.82, 0.22, 1);
+}
+.studio-modes[data-timer='true']::before {
+  transform: translateX(100%);
+}
+.studio-modes a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--text-2);
+  height: 32px;
+  border-radius: 6px;
+  padding: 0 13px;
+  transition: color var(--dur-2);
+}
+.studio-modes a[aria-current],
+.studio-modes a:hover {
+  color: var(--text);
+}
+.studio-modes a:active {
+  background: var(--line-2);
+}
+.studio-identity svg {
+  transition: transform var(--dur-2) var(--ease-out);
+}
+@media (hover: hover) {
+  .studio-identity a:hover svg {
+    transform: translateY(-1px) rotate(-7deg);
+  }
+}
+.studio-identity a:active svg {
+  transform: scale(0.92);
+}
+@media (max-width: 1099px) {
+  .studio-identity {
+    gap: 14px;
+  }
+  .studio-identity .brand__word {
+    font-size: 12px;
+    letter-spacing: 0.22em;
+  }
+  .studio-modes a {
+    padding: 0 8px;
+  }
+}
+@media (min-width: 761px) and (max-width: 960px), (max-width: 570px) {
+  .studio-identity .brand__word {
+    display: none;
+  }
+  .studio-identity {
+    gap: 8px;
+  }
+  .studio-modes a {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+  .studio-modes svg {
+    display: none;
+  }
+}
+@media (max-width: 374px) {
+  .studio-identity {
+    left: max(8px, env(safe-area-inset-left));
+    gap: 5px;
+  }
+  .studio-identity .brand svg {
+    width: 24px;
+  }
+  .studio-modes a {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .studio-identity {
+    height: 48px;
+    gap: 6px;
+  }
+  .studio-identity .brand__word,
+  .studio-modes span {
+    display: none;
+  }
+  .studio-modes svg {
+    display: block;
+  }
+  .studio-modes a {
+    width: 38px;
+  }
+}
+.stage--ready .stage__canvas {
+  animation: studio-ready var(--dur-2) var(--ease-out);
+}
+@keyframes studio-ready {
+  from {
+    opacity: 0;
+  }
+}
+/* Keep toolbar actions clear of the wordmark during navigation. Each toolbar
+   retains its own height, including the timer's second row on phones. */
+.app .topbar {
+  view-transition-name: virtual-toolbar;
+}
+.speed .topbar {
+  view-transition-name: timer-toolbar;
+}
+::view-transition-group(virtual-toolbar),
+::view-transition-group(timer-toolbar) {
+  z-index: 1;
+  animation: none;
+}
+::view-transition-old(virtual-toolbar),
+::view-transition-old(timer-toolbar) {
+  animation: tools-away 110ms ease-in both;
+}
+::view-transition-new(virtual-toolbar),
+::view-transition-new(timer-toolbar) {
+  animation: tools-in 190ms 80ms var(--ease-out) both;
+}
+@keyframes tools-away {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes tools-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+/* The new identity stays live so the selection slides independently of the page snapshots. */
+::view-transition-group(identity) {
+  z-index: 2;
+  animation: none;
+}
+::view-transition-old(identity) {
+  display: none;
+}
+::view-transition-new(identity) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+/* Follow the direction of the switch without moving the header. */
+:root {
+  --studio-offset: clamp(16px, 3vw, 36px);
+}
+:root[data-destination='virtual'] {
+  --studio-offset: clamp(-36px, -3vw, -16px);
+}
+::view-transition-group(root) {
+  animation: none;
+  z-index: 0;
+}
+::view-transition-old(root) {
+  mix-blend-mode: normal;
+  animation: studio-leave 160ms ease-out both;
+}
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: studio-enter 265ms 35ms cubic-bezier(0.22, 0.78, 0.24, 1) both;
+}
+@keyframes studio-leave {
+  to {
+    opacity: 0;
+    transform: translateX(calc(-0.6 * var(--studio-offset)));
+  }
+}
+@keyframes studio-enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--studio-offset));
+  }
+}

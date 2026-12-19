@@ -1,0 +1,215 @@
+.speed .st-label .st-follow {
+  margin-left: 0;
+  border: 1px solid var(--stroke);
+  background: var(--raised);
+  color: var(--ink);
+  font: 560 13px var(--font-ui);
+  white-space: nowrap;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.st-follow span {
+  margin-left: -3px;
+}
+.speed .st-follow svg {
+  color: var(--green);
+}
+.st-viewer {
+  height: clamp(170px, 40dvh, 400px);
+  background: radial-gradient(ellipse at 50% 45%, var(--hover), transparent 70%), var(--ground);
+  position: relative;
+  overflow: hidden;
+  border-radius: 7px;
+  user-select: none;
+}
+.st-orbit {
+  position: absolute;
+  inset: 4px;
+  cursor: grab;
+  touch-action: none;
+}
+.st-parked {
+  position: fixed;
+  top: 0;
+  left: -1000px;
+  width: 500px;
+  height: 320px;
+  pointer-events: none;
+  visibility: hidden;
+}
+.st-parked > div,
+.st-orbit > div {
+  width: 100%;
+  height: 100%;
+}
+.st-viewer[data-ready='false'] .st-orbit {
+  opacity: 0;
+}
+.st-first {
+  position: absolute;
+  inset: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  object-fit: contain;
+  pointer-events: none;
+}
+.st-orbit:active {
+  cursor: grabbing;
+}
+.st-viewer > button {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  background: var(--raised);
+}
+.st-viewer > small {
+  position: absolute;
+  left: 14px;
+  bottom: 8px;
+  pointer-events: none;
+  font-size: 11px;
+}
+.st-viewer .st-diagram {
+  padding: 8px 8px 28px;
+}
+.st-instruction {
+  display: grid;
+  text-align: center;
+  gap: 3px;
+}
+.st-instruction strong {
+  font-size: clamp(16px, 4vw, 20px);
+  letter-spacing: -0.02em;
+  font-weight: 550;
+}
+.st-instruction small:first-child {
+  color: var(--green);
+  font: 500 12px var(--font-mono);
+}
+.st-countdown {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  animation: st-in var(--dur-2) var(--ease-out);
+}
+.st-moves button[aria-current] {
+  animation: move-arrive var(--dur-2) var(--ease-out);
+}
+@keyframes move-arrive {
+  from {
+    transform: scale(0.9);
+  }
+}
+.st-moves,
+.st-playback {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.st-moves {
+  position: relative;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 2px 0 5px;
+}
+.st-moves button {
+  flex: none;
+  font: 500 14px var(--font-mono);
+  min-width: 40px;
+  padding-inline: 7px;
+}
+.st-moves [data-past='true'] {
+  color: var(--sub);
+  border-color: transparent;
+}
+.st-moves [aria-current] {
+  background: var(--green);
+  color: var(--ground);
+}
+.st-moves button:disabled {
+  opacity: 1;
+}
+.st-playback {
+  justify-content: center;
+}
+.st-playback button.primary {
+  min-width: 102px;
+}
+.st-playback select {
+  height: 42px;
+}
+@media (max-width: 540px) {
+  .st-follow span {
+    display: none;
+  }
+  .st-playback {
+    gap: 4px;
+  }
+  .st-playback button[title] {
+    min-width: 36px;
+    padding: 0;
+  }
+  .st-playback button.primary {
+    min-width: 80px;
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .st-playback select {
+    font-size: 14px;
+    padding: 2px;
+  }
+  .st-sheet:has(.st-viewer) article {
+    padding: 12px;
+    gap: 10px;
+  }
+  .st-viewer {
+    height: clamp(155px, calc(88dvh - 324px), 350px);
+  }
+  .st-instruction small:last-child {
+    font-size: 12px;
+  }
+  .st-viewer > small {
+    background: var(--ground);
+    padding-inline: 4px;
+    border-radius: 4px;
+  }
+}
+@media (max-width: 370px) {
+  .st-playback button[title] {
+    min-width: 32px;
+  }
+  .st-playback button.primary {
+    min-width: 62px;
+  }
+  .st-playback button.primary svg {
+    display: none;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .st-sheet:has(.st-instruction) {
+    width: 96vw;
+  }
+  .st-sheet:has(.st-instruction) article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 1.2fr);
+    padding: 10px;
+    gap: 8px;
+  }
+  .st-sheet:has(.st-instruction) header {
+    padding: 4px 12px;
+  }
+  .st-sheet:has(.st-instruction) .st-viewer {
+    grid-row: 1/4;
+    height: calc(88dvh - 78px);
+  }
+  .st-playback button[title] {
+    min-width: 36px;
+    padding: 0;
+  }
+  .st-playback button.primary {
+    min-width: 78px;
+    padding: 0 4px;
+  }
+  .st-playback select {
+    padding-inline: 3px;
+  }
+}

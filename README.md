@@ -2,11 +2,11 @@
 
 **The interactive cubing studio.** A photoreal 3×3×3: stickerless or stickered, face and M/E/S
 slice turns, WCA-style random-state practice scrambles, timing, and move-by-move solve playback.
-Studios for 2×2, 4×4–7×7, Pyraminx, Skewb and Megaminx are in the code but switched off, so the site
-offers the 3×3 only (see [Other puzzles](#other-puzzles-switched-off)).
+Virtual Studio opens by default. Its other simulated puzzles remain
+[switched off](#other-puzzles-switched-off). Speed Timer supports 15 timed physical events independently.
 
-Everything runs locally in the browser. There are no accounts, no servers, no analytics; solves and
-settings live in this browser's `localStorage` only.
+Everything runs locally in the browser without accounts or remote tracking. Virtual Studio uses
+`localStorage`. Speed Timer uses its own `cubelab.speed` IndexedDB database on the current origin.
 
 The production site can be installed as a browser app. After its first online load, the production
 bundle, puzzle definitions, fonts, audio, and scramble worker are cached for offline practice.
@@ -20,6 +20,47 @@ bundle, puzzle definitions, fonts, audio, and scramble worker are cached for off
 The studio opens with Classic Stickered, shown above. Select Modern Stickerless in Settings for
 the approved V2 renderer, featuring k2 studio lighting, refined centre caps and stable seams.
 No URL parameter is needed (see [Rendering](#rendering)).
+
+## Speed Timer
+
+Open `/#/timer` or use the header switch. A direct visit skips the virtual engine and WebGL renderer.
+The optional interactive preview needs WebGL. Use a production build for offline practice and let
+the service worker finish caching before disconnecting.
+
+1. Choose an event and session, then scramble your physical puzzle. Select the notation for a larger preview.
+2. Hold Space or press the timing surface until ready, then release. With inspection enabled, tap once first.
+3. Use Enter or Split for intermediate phases. Press Space or touch down again to finish with the same input.
+   Escape cancels the attempt. Switching tabs or losing focus also cancels it.
+4. Use History to edit a result, assign penalties, or move solves to another session for that event.
+   Select a current or best average in Analytics to see the included and excluded results.
+
+For 3×3 events, choose **Follow scramble** and hold a solved cube with white on top and green facing you.
+Playback starts after a two-second countdown. Adjust the speed from 0.5× to 2× while watching,
+or pause to step forward, step back, or replay any move.
+Directions are given looking straight at the turning face. Drag to inspect another angle or use
+**Reset view** without interrupting playback. The guide uses its own Classic Stickered cube and
+falls back to a step-by-step net without WebGL. It leaves Virtual Studio and your times untouched.
+
+Beating a previous valid single in the same session and drill triggers a brief celebration.
+Reduced motion keeps the personal best message and skips the particles.
+Hover over a recent time or focus it with the keyboard to reveal delete, penalty, edit, and copy actions.
+On a phone, tap a recent time or **Solve actions**. History also includes a delete button for each entry.
+Find inspection under **Settings → Inspection** and keyboard shortcuts under **Settings → Timer**.
+Use **Undo change** immediately after a mistake to restore the previous result.
+
+Practice scoring follows the [WCA timed result conventions](https://www.worldcubeassociation.org/regulations/full/#9f).
+All results are unofficial. Larger averages trim 5% at each end, rounded up. Case drills use inverse
+setups from solved, with separate statistics. Competition practice saves a fixed sequence before the first attempt.
+
+Use **Settings → Data** to export a JSON backup before clearing browser data. Append imports new solves
+while keeping current settings. Replace restores the selected backup, including preferences and drills.
+CSV is for analysis. The importer also accepts standard timed sessions in csTimer JSON and Twisty Timer backup text.
+Unsupported event codes and malformed records reject the import before it can modify local data.
+
+**Settings → Devices** offers experimental Stackmat audio and cubing.js Bluetooth connections.
+Use the browser's default audio input for the Stackmat cable. Connect only on a secure origin or localhost.
+External timers supply their own final time and do not measure inspection. Smart cubes record move events
+during an explicitly timed attempt. Verify your hardware against its display before relying on it.
 
 ## Quick start
 

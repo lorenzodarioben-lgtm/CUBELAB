@@ -1,0 +1,101 @@
+.st-burst {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.st-burst ~ .st-controls .st-pb:first-child {
+  visibility: hidden;
+}
+.st-burst strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4cqh;
+  padding: 5px 10px;
+  border-radius: 6px;
+  color: var(--green);
+  background: var(--ground);
+  font-size: 13px;
+  z-index: 1;
+  animation: record-title 2200ms ease-out both;
+}
+.st-burst i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 10px;
+  border-radius: 1px;
+  animation: record-arc ease-out both;
+}
+.st-burst[data-variation='1'] i {
+  width: 13px;
+  height: 13px;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation-name: record-star;
+}
+.st-burst[data-variation='2'] i {
+  height: 14px;
+  width: 4px;
+  border-radius: 3px;
+}
+@keyframes record-title {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  12%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+@keyframes record-arc {
+  from {
+    opacity: 0;
+    transform: translate(var(--start), 5cqh) scale(0.4);
+  }
+  8%,
+  60% {
+    opacity: 1;
+  }
+  38% {
+    transform: translate(var(--x), var(--rise)) rotate(var(--spin));
+    animation-timing-function: ease-in;
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.12), 46cqh) rotate(calc(var(--spin) * 2)) scale(0.55);
+  }
+}
+@keyframes record-star {
+  from {
+    opacity: 0;
+    transform: translate(0, 0) scale(0);
+  }
+  38% {
+    opacity: 1;
+    transform: translate(var(--x), var(--rise)) rotate(90deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.08), calc(var(--rise) + 12cqh)) scale(0.1) rotate(180deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-burst i {
+    display: none;
+  }
+  .st-burst strong {
+    animation: none;
+  }
+}

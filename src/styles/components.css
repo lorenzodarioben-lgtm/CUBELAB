@@ -1010,6 +1010,27 @@
   color: #fff;
 }
 
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .keycap::after {
+    transition: transform var(--dur-2) var(--ease-out), opacity var(--dur-1);
+  }
+  .keycap:enabled:hover::after {
+    transform: scaleX(2);
+    opacity: 1;
+  }
+  .keycap:enabled:hover:not(:active) {
+    transform: translateY(-2px);
+    box-shadow: inset 0 1px rgba(255,255,255,.14), 0 4px 9px #0005;
+  }
+  .btn__icon, .icon-btn svg, .segmented__option span {
+    transition: transform var(--dur-2) var(--ease-out), color var(--dur-1), background var(--dur-1);
+  }
+  .btn:enabled:hover .btn__icon { transform: translateY(-1px) rotate(-8deg); }
+  .icon-btn:enabled:hover svg { transform: scale(1.12); }
+  .icon-btn:enabled:hover .lucide-settings-2 { transform: rotate(-12deg) scale(1.1); }
+  .segmented__option:not(.is-selected):hover span { transform: translateY(-1px); }
+}
+
 .keycap:active {
   transform: translateY(1px);
   box-shadow:

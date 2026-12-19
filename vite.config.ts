@@ -37,6 +37,8 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'cubing-core', test: CUBING_SHARED },
+            // Keep shared React dependencies out of the lazily loaded renderer.
+            { name: 'ui-runtime', priority: 10, test: /node_modules[\\/](?:react|react-dom|scheduler|zustand|use-sync-external-store)[\\/]/ },
             { name: 'three', test: /node_modules[\\/](?:three|@react-three|three-stdlib|three-mesh-bvh|maath|camera-controls)[\\/]/ },
           ],
         },
