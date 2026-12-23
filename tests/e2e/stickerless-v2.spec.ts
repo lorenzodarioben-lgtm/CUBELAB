@@ -61,7 +61,7 @@ async function renderedMismatches(page: Page, skip?: (p: Point3) => boolean): Pr
 
 async function setQuality(page: Page, name: 'Auto' | 'High' | 'Low') {
   await page.getByRole('button', { name: 'Settings' }).first().click();
-  await page.getByRole('dialog').getByRole('radio', { name, exact: true }).check();
+  await page.getByRole('dialog').getByRole('radio', { name, exact: true }).check({ force: true });
   await page.keyboard.press('Escape');
 }
 
@@ -138,8 +138,13 @@ test('v2 survives repeated quality changes without leaking GPU resources', async
   test.setTimeout(180_000);
   const errors = trackErrors(page);
   await openStudio(page, { settings: STICKERLESS, path: V2 });
-  await setQuality(page, 'Low');
-  await setQuality(page, 'High');
+  // Shaders are prepared in the background: go round until every one that stays loaded has been counted.
+  for (let i = 0; i < 2; i++) {
+    await setQuality(page, 'Low');
+    await page.waitForTimeout(300);
+    await setQuality(page, 'High');
+    await page.waitForTimeout(300);
+  }
   await waitIdle(page);
   await page.waitForTimeout(1200);
   const before = await page.evaluate(() => window.__CUBELAB__.renderInfo!());

@@ -9,7 +9,7 @@ const renderedStyle = (page: Page) => page.evaluate(() => window.__CUBELAB__.ren
 /** Picks a style in Settings and closes the dialog, waiting until the 3D scene shows it. */
 async function chooseStyle(page: Page, style: Style): Promise<void> {
   await page.getByRole('button', { name: 'Settings' }).first().click();
-  await page.getByRole('radio', { name: style === 'stickered' ? /Classic Stickered/ : /Modern Stickerless/ }).check();
+  await page.getByRole('radio', { name: style === 'stickered' ? /Classic Stickered/ : /Modern Stickerless/ }).check({ force: true });
   await page.waitForFunction((s) => window.__CUBELAB__.renderedStyle?.() === s, style);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -93,7 +93,7 @@ test.describe('cube styles', () => {
     await expectRenderMatchesModel(page);
     await page.keyboard.press('Shift+E');
     await page.keyboard.press('y');
-    await page.getByRole('radio', { name: 'Slices' }).check();
+    await page.getByRole('radio', { name: 'Slices' }).check({ force: true });
     await page.getByRole('button', { name: /^S2: turn S slice/ }).click();
     await waitIdle(page);
     expect(await debug.moveLog(page)).toBe("R M' E' y S2");

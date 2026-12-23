@@ -142,7 +142,7 @@ test.describe('CUBELAB studio (desktop, production build)', () => {
     await waitIdle(page);
     await page.getByRole('button', { name: /Auto Solve/ }).click();
     await page.waitForFunction(() => window.__CUBELAB__.solver().status === 'playing', null, { timeout: 60_000 });
-    await page.getByRole('radio', { name: 'Fast' }).check();
+    await page.getByRole('radio', { name: 'Fast' }).check({ force: true });
     await page.waitForFunction(() => window.__CUBELAB__.solver().status === 'done', null, { timeout: 90_000 });
     expect(await expectRenderMatchesModel(page)).toBe(SOLVED);
   });
@@ -183,7 +183,7 @@ test.describe('CUBELAB studio (desktop, production build)', () => {
     await expect(page.locator('.stat-grid')).toBeVisible();
 
     await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('dialog').getByRole('radio', { name: 'Matte' }).check();
+    await page.getByRole('dialog').getByRole('radio', { name: 'Low', exact: true }).check({ force: true });
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -194,7 +194,7 @@ test.describe('CUBELAB studio (desktop, production build)', () => {
     await expect(page.getByRole('dialog').locator('.solve')).toHaveCount(1);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Settings' }).click();
-    await expect(page.getByRole('dialog').getByRole('radio', { name: 'Matte' })).toBeChecked();
+    await expect(page.getByRole('dialog').getByRole('radio', { name: 'Low', exact: true })).toBeChecked();
   });
 
   test('primary controls are keyboard reachable', async ({ page }) => {

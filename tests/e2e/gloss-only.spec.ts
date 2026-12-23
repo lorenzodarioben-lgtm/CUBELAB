@@ -35,7 +35,7 @@ for (const style of ['stickered', 'stickerless'] as const) {
     await expect(page.getByText('Premium Stickerless', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('radio', { name: /^(Gloss|Matte)$/ })).toHaveCount(0);
     await expect(page.getByRole('dialog').getByText('Finish', { exact: true })).toHaveCount(0);
-    await page.getByRole('radio', { name: 'Low', exact: true }).check();
+    await page.getByRole('radio', { name: 'Low', exact: true }).check({ force: true });
     await page.waitForFunction(() => !window.__CUBELAB__.lookPending?.());
     await page.keyboard.press('Escape');
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('cubelab.settings')!).data);

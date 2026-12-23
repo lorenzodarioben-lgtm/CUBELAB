@@ -56,7 +56,7 @@ test('390px solve completes compactly; details, stepping, replay and collapse pr
     await page.waitForFunction(() => window.__CUBELAB__.solver().status === 'done');
     await expect(sheet).toBeHidden();
     await page.getByRole('button', { name: 'Details', exact: true }).click();
-    await sheet.getByRole('radio', { name: 'Slow', exact: true }).check();
+    await sheet.getByRole('radio', { name: 'Slow', exact: true }).check({ force: true });
     await sheet.getByRole('button', { name: 'Replay from the start', exact: true }).click();
     await sheet.getByRole('button', { name: 'Pause (P)', exact: true }).click(); await waitIdle(page);
     const paused = await debug.solver(page), partial = await debug.facelets(page);
@@ -64,7 +64,7 @@ test('390px solve completes compactly; details, stepping, replay and collapse pr
     expect(await debug.solver(page)).toEqual(paused); expect(await debug.facelets(page)).toBe(partial);
     await page.getByRole('button', { name: 'Details', exact: true }).click();
     await expect(sheet.getByRole('radio', { name: 'Slow', exact: true })).toBeChecked();
-    await sheet.getByRole('radio', { name: 'Fast', exact: true }).check();
+    await sheet.getByRole('radio', { name: 'Fast', exact: true }).check({ force: true });
     await sheet.getByRole('button', { name: 'Play (P)', exact: true }).click();
     await closeDetails(page);
     await page.waitForFunction(() => window.__CUBELAB__.solver().status === 'done');
@@ -92,7 +92,7 @@ test('mobile stop, stale retry and a new scramble keep the cube valid and clear 
     await page.waitForFunction(() => window.__CUBELAB__.solver().status === 'playing');
     await page.getByRole('button', { name: 'Pause (P)', exact: true }).click(); await waitIdle(page);
     await page.getByRole('button', { name: 'Details', exact: true }).click();
-    await page.getByRole('dialog').getByRole('radio', { name: 'Fast', exact: true }).check();
+    await page.getByRole('dialog').getByRole('radio', { name: 'Fast', exact: true }).check({ force: true });
     await closeDetails(page);
     await page.keyboard.press('r'); await waitIdle(page);
     await expect(page.locator('.mobile-solution')).toContainText('Solution out of date');

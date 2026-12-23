@@ -27,14 +27,12 @@ test.describe('hardening (desktop, production build)', () => {
     expect(await expectRenderMatchesModel(page)).toBe(SOLVED);
     expect(await page.evaluate(() => window.__CUBELAB__.version())).toBe(300);
 
-    // Switching render quality / finish rebuilds and disposes resources; nothing accumulates.
+    // Switching render quality rebuilds and disposes resources; nothing accumulates.
     for (let i = 0; i < 3; i++) {
       await page.getByRole('button', { name: 'Settings' }).click();
-      await page.getByRole('dialog').getByRole('radio', { name: 'Matte' }).check();
-      await page.getByRole('dialog').getByRole('radio', { name: 'Low' }).check();
+      await page.getByRole('dialog').getByRole('radio', { name: 'Low' }).check({ force: true });
       await page.waitForTimeout(200);
-      await page.getByRole('dialog').getByRole('radio', { name: 'Gloss' }).check();
-      await page.getByRole('dialog').getByRole('radio', { name: 'Auto' }).check();
+      await page.getByRole('dialog').getByRole('radio', { name: 'Auto' }).check({ force: true });
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
     }

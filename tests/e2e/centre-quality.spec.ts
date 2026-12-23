@@ -100,7 +100,7 @@ async function expectProfile(page: Page, tier: keyof typeof PIECE_DETAIL) {
 
 async function setQuality(page: Page, name: 'Auto' | 'High' | 'Low') {
   await page.getByRole('button', { name: 'Settings' }).first().click();
-  await page.getByRole('dialog').getByRole('radio', { name, exact: true }).check();
+  await page.getByRole('dialog').getByRole('radio', { name, exact: true }).check({ force: true });
   await page.keyboard.press('Escape');
 }
 

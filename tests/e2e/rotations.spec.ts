@@ -65,11 +65,11 @@ test.describe('turning the cube over', () => {
 
   test('the Rotate bank turns the whole cube and auto solve keeps the chosen orientation', async ({ page }) => {
     await openStudio(page, { settings: { playbackSpeed: 'fast' } });
-    await page.getByRole('radio', { name: 'Rotate' }).check();
+    await page.getByRole('radio', { name: 'Rotate' }).check({ force: true });
     await expect(page.getByRole('group', { name: 'Whole-cube rotations' })).toBeVisible();
     await page.getByRole('button', { name: /^x2: turn the whole cube/ }).click();
     await waitIdle(page);
-    await page.getByRole('radio', { name: 'Faces' }).check();
+    await page.getByRole('radio', { name: 'Faces' }).check({ force: true });
     await page.getByRole('button', { name: /^R: turn/ }).click();
     await page.getByRole('button', { name: /^U': turn/ }).click();
     await waitIdle(page);

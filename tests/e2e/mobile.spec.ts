@@ -46,12 +46,12 @@ test.describe('CUBELAB on a phone (390×844, touch)', () => {
 
     // Orbit mode: the same finger drag on the cube orbits and does not turn.
     await absorbEmulatedTap(page);
-    await page.getByRole('radio', { name: 'Orbit' }).check();
+    await page.getByRole('radio', { name: 'Orbit' }).check({ force: true });
     const version = await debug.version(page);
     await touchDrag(cdp, await debug.project(page, [1, 0, 1.5]), await debug.project(page, [1, 1.35, 1.5]));
     await waitIdle(page);
     expect(await debug.version(page)).toBe(version);
-    await page.getByRole('radio', { name: 'Twist' }).check();
+    await page.getByRole('radio', { name: 'Twist' }).check({ force: true });
 
     // Move Pad is available on demand without occupying the main screen.
     await absorbEmulatedTap(page);

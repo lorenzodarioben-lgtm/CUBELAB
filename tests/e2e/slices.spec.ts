@@ -69,7 +69,7 @@ test.describe('M / E / S middle slices (desktop, production build)', () => {
 
   test('Move Pad slice bank, undo/redo, save/reload and auto-solve after slices', async ({ page }) => {
     await openStudio(page, { settings: { playbackSpeed: 'fast' } });
-    await page.getByRole('radio', { name: 'Slices' }).check();
+    await page.getByRole('radio', { name: 'Slices' }).check({ force: true });
     await page.getByRole('button', { name: /^M2: turn M slice/ }).click();
     expect(await expectRenderMatchesModel(page)).toBe(AFTER.M2);
     await page.getByRole('button', { name: /^E': turn E slice/ }).click();

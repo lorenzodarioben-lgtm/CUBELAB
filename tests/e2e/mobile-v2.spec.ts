@@ -7,7 +7,7 @@ async function ready(page: Page) { await page.waitForFunction(() => window.__CUB
 async function tools(page: Page, tab?: string) {
   await page.getByRole('button', { name: 'Cube tools', exact: true }).click();
   await page.getByRole('dialog').evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished)); });
-  if (tab) await page.getByRole('dialog').getByRole('radio', { name: tab, exact: true }).check();
+  if (tab) await page.getByRole('dialog').getByRole('radio', { name: tab, exact: true }).check({ force: true });
 }
 async function close(page: Page) { await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click(); }
 

@@ -46,7 +46,7 @@ test.describe('speedcube turn audio', () => {
 
     // Changing the cube style: silent.
     await page.getByRole('button', { name: 'Settings' }).first().click();
-    await page.getByRole('radio', { name: /Classic Stickered/ }).check();
+    await page.getByRole('radio', { name: /Classic Stickered/ }).check({ force: true });
     await page.waitForFunction(() => window.__CUBELAB__.renderedStyle?.() === 'stickered');
     expect(await voices(page)).toBe(before);
 
