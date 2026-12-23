@@ -21,9 +21,10 @@ import type { Finish } from '../../core/persistence/settings';
 import { CANONICAL_HOME, PIECE_HALF, PILLOW, STICKERLESS_SHAPE } from './pieceGeometry';
 import { createPieceMaterial } from './pieceMaterial';
 import { PIECE_FRAMES } from './pieceFrames';
-import { prng } from '../../core/audio/synth';
+import { prng } from '../../core/prng';
 import { acquirePieceMeshes, releasePieceMeshes } from './pieceMeshes';
 import type { PieceSet } from './pieceMeshes';
+import { PIECE_DETAIL } from './renderTier';
 import type { RenderTier } from './renderTier';
 import { CONTINUOUS_CENTRE_NORMALS, STICKERLESS_CENTRE_MESH } from './stickerlessCenterGeometry';
 import { acquireStickerlessChamferGeometry, releaseStickerlessChamferGeometry, STICKERLESS_CHAMFER_NORMALS, STICKERLESS_CHAMFER_SURFACE } from './stickerlessChamferGeometry';
@@ -34,8 +35,7 @@ import type { CubieOrientations } from '../../core/puzzle/cubies';
 /** Distance from a cubie centre to the middle of its outer face (the top of the pillow). */
 export const STICKERLESS_SURFACE = PIECE_HALF + PILLOW;
 
-/** Grid resolution per box face of each piece mesh, by tier (shared by both styles). */
-export const PIECE_DETAIL: Readonly<Record<RenderTier, number>> = { high: 40, medium: 30, low: 24 };
+export { PIECE_DETAIL };
 
 export interface StickerlessResources {
   readonly pieces: PieceSet;
@@ -58,11 +58,26 @@ export interface StickerlessResources {
   readonly coreFollowsSlices?: boolean;
 }
 
+/** The shared corner and edge with a style's own centre, each shaped when first read. */
+export function piecesWithCentre(shared: PieceSet, centre: () => THREE.BufferGeometry): PieceSet {
+  return {
+    get corner() {
+      return shared.corner;
+    },
+    get edge() {
+      return shared.edge;
+    },
+    get center() {
+      return centre();
+    },
+  };
+}
+
 export function createStickerlessResources(tier: RenderTier, finish: Finish): StickerlessResources {
   const detail = PIECE_DETAIL[tier];
   const sharedPieces = acquirePieceMeshes(STICKERLESS_SHAPE, detail, STICKERLESS_CENTRE_MESH);
   // Gloss keeps its approved shape at every resolution; Hybrid only controls shading.
-  const pieces = { ...sharedPieces, center: acquireStickerlessChamferGeometry(detail) };
+  const pieces = piecesWithCentre(sharedPieces, acquireStickerlessChamferGeometry(detail));
   const palette = Object.fromEntries(FACES.map((face) => [face, new THREE.Color(FACE_COLORS[face].hex)])) as Record<Face, THREE.Color>;
   // How far the turn in flight has opened the cube (shared by every piece).
   const exposure = { value: 0 };

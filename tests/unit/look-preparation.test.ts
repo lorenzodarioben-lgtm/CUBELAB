@@ -174,7 +174,7 @@ describe('look preparation', () => {
   const prefilters = (gl: ReturnType<typeof fakeRenderer>) =>
     gl.compiled
       .flatMap((c) => c.materials)
-      .filter((m): m is THREE.ShaderMaterial => (m as THREE.ShaderMaterial).isShaderMaterial === true)
+      .filter((m): m is THREE.ShaderMaterial => (m as THREE.ShaderMaterial).isShaderMaterial === true && 'CUBEUV_MAX_MIP' in ((m as THREE.ShaderMaterial).defines ?? {}))
       .map((m) => `${m.name} ${m.defines.CUBEUV_MAX_MIP}`)
       .sort();
 
@@ -197,6 +197,11 @@ describe('look preparation', () => {
     for (const m of pieces) expect((m as THREE.MeshStandardMaterial).envMap).toBeNull();
     // Studio maps at 256 are blurred and convolved; Stickerless's own 512 maps are only convolved.
     expect(prefilters(gl)).toEqual(['PMREMGGXConvolution 8.0', 'PMREMGGXConvolution 9.0', 'SphericalGaussianBlur 8.0']);
+    // The shadow passes are ready too: the caster and contact depths, lit as the look is, and the blurs.
+    const depths = gl.compiled.find((c) => c.materials.some((m) => (m as THREE.MeshDepthMaterial).isMeshDepthMaterial))!;
+    expect(depths.materials).toHaveLength(2);
+    expect(depths.lights).toEqual(cube.lights);
+    expect(depths.shadowMap).toBe(true);
     let done = false;
     void ready.then(() => (done = true));
     await new Promise((r) => setTimeout(r, 30));
@@ -222,6 +227,8 @@ describe('look preparation', () => {
     expect(gl.renderer.shadowMap.enabled).toBe(true);
     expect(cube.environment).toBe(4 * 128);
     expect(prefilters(gl)).toEqual(['PMREMGGXConvolution 7.0', 'SphericalGaussianBlur 7.0']);
+    // No shadow passes on this tier.
+    expect(gl.compiled.some((c) => c.materials.some((m) => (m as THREE.MeshDepthMaterial).isMeshDepthMaterial))).toBe(false);
     gl.readyAll();
     await ready;
     preparer.dispose();
@@ -254,7 +261,7 @@ describe('look preparation', () => {
       preparer.attach(gl.renderer, new THREE.PerspectiveCamera());
       const ready = preparer.prepare(look('stickerless', 'gloss', 'high'));
       expect(prefilters(gl)).toEqual([]);
-      expect(gl.compiled).toHaveLength(1);
+      expect(gl.compiled[0]!.materials).toContain(preparer.visuals('high', 'gloss').stickerless.coreMaterial);
       gl.readyAll();
       await ready;
       preparer.dispose();
@@ -275,7 +282,7 @@ describe('look preparation', () => {
     const highVisuals = preparer.visuals('high', 'gloss');
     let freed = 0;
     lowVisuals.stickerless.materials[0]!.addEventListener('dispose', () => freed++);
-    const filters = gl.compiled.flatMap((c) => c.materials).filter((m) => (m as THREE.ShaderMaterial).isShaderMaterial);
+    const filters = gl.compiled.flatMap((c) => c.materials).filter((m) => 'CUBEUV_MAX_MIP' in ((m as THREE.ShaderMaterial).defines ?? {}));
     let filtersFreed = 0;
     for (const m of filters) m.addEventListener('dispose', () => filtersFreed++);
     preparer.keep(high, [look('stickered', 'gloss', 'high')]);

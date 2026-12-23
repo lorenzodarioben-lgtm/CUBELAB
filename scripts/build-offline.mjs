@@ -11,7 +11,8 @@ async function filesIn(dir) {
   return nested.flat();
 }
 
-const files = (await filesIn(root)).filter((file) => !file.endsWith(`${sep}sw.js`)).sort();
+// Browsers with service workers and modules all read .woff2; the .woff fallbacks would never be used.
+const files = (await filesIn(root)).filter((file) => !file.endsWith(`${sep}sw.js`) && !file.endsWith('.woff')).sort();
 const urls = files.map((file) => `/${relative(root, file).split(sep).join('/')}`);
 const hash = createHash('sha256');
 for (const file of files) {
@@ -33,6 +34,8 @@ self.addEventListener('activate', (event) => {
     for (const name of await caches.keys()) {
       if (name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME) await caches.delete(name);
     }
+    // Ask the network for the page while this worker is still starting.
+    await self.registration.navigationPreload?.enable();
     await self.clients.claim();
   })());
 });
@@ -41,7 +44,13 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(async () => (await caches.match('/index.html')) ?? Response.error()));
+    event.respondWith((async () => {
+      try {
+        return (await event.preloadResponse) ?? (await fetch(request));
+      } catch {
+        return (await caches.match('/index.html')) ?? Response.error();
+      }
+    })());
     return;
   }
   event.respondWith(caches.match(new URL(request.url).pathname, { ignoreVary: true }).then((cached) => cached ?? fetch(request)));

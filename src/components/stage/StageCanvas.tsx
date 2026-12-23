@@ -3,16 +3,18 @@
  * shadow, celebration and pointer interaction. Renders on demand — frames are
  * requested only while something moves — to keep laptops and phones cool.
  */
+import './sceneElements';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, PerformanceMonitor } from '@react-three/drei';
+import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
 import { useServices, useStudio, useUi } from '../../app/context';
 import { markGestureHintSeen } from '../../app/uiStore';
 import { CubeModel } from '../cube/CubeModel';
 import { MAX_SURFACE_OFFSET, SPACING } from '../cube/cubeResources';
-import type { RenderTier } from '../cube/cubeResources';
+import { renderTier } from '../cube/renderTier';
+import type { RenderTier } from '../cube/renderTier';
 import { HoverIndicator } from '../cube/HoverIndicator';
 import { HoverState } from '../cube/hoverState';
 import type { StickerRegistry } from '../cube/CubeModel';
@@ -21,7 +23,9 @@ import { Interaction } from './Interaction';
 import type { PreviewSink } from './Interaction';
 import type { OrbitRig } from './orbitRig';
 import { Celebration } from './Celebration';
-import { STICKERLESS_REFLECTORS, installStudioEnvironment, renderEnvironment } from './studioEnvironment';
+import { installStudioEnvironment } from './studioEnvironment';
+import { StageShadows } from './contactShadow';
+import type { ContactShadow } from './contactShadow';
 import { StyleReflections } from '../cube/styleReflections';
 import { renderStickerlessEnvironment, stickerlessWindowIntensity, stickerlessWindowPosition } from './stickerlessEnvironment';
 import type { CubeEngine } from '../../core/engine/cubeEngine';
@@ -161,7 +165,7 @@ function CameraRig({ rig, reduced, transportOpen, zen, frame, floor }: CameraRig
 
 /**
  * Keep the shared scene environment independent of Stickerless's reflection
- * maps. Rebuild the latter only when the tier or Gloss lighting mode changes
+ * maps, which exist only while it is shown. Rebuild the latter only when the tier or Gloss lighting mode changes
  * (and, for v2, once a lost WebGL context is restored). Maps are installed in
  * layout effects, before the next frame: a frame drawn with the new look's
  * materials and the old look's maps would compile a variant used once.
@@ -187,8 +191,8 @@ function StudioEnvironment({ size, intensity, reflections, hybrid, hybridSize, f
   const v2 = hybrid && STICKERLESS_RENDERER === 'v2';
   const rebuild = v2 ? restored : 0;
   useLayoutEffect(() => {
-    // The guide only renders stickers. It never needs a second set of reflection maps.
-    if (fixedLook) return;
+    // Classic (all the guide ever shows) reflects the scene environment alone.
+    if (fixedLook || !hybrid) return;
     if (v2) {
       const maps = renderStickerlessEnvironment(gl, hybridSize, V2_STUDIO.panels, V2_STUDIO.room, { key: V2_STUDIO.key, fill: V2_STUDIO.fill });
       // Maps the context took with it are not freed again.
@@ -206,21 +210,15 @@ function StudioEnvironment({ size, intensity, reflections, hybrid, hybridSize, f
         if (!lost) maps.dispose();
       };
     }
-    if (hybrid) {
-      const maps = renderStickerlessEnvironment(gl, hybridSize);
-      reflections.setStickerless(maps.specular.texture, maps.diffuse.texture);
-      invalidate();
-      return () => { reflections.setStickerless(null); maps.dispose(); };
-    }
-    const stickerless = renderEnvironment(gl, size, STICKERLESS_REFLECTORS);
-    reflections.setStickerless(stickerless.texture);
+    const maps = renderStickerlessEnvironment(gl, hybridSize);
+    reflections.setStickerless(maps.specular.texture, maps.diffuse.texture);
     invalidate();
     return () => {
       reflections.setStickerless(null);
-      stickerless.dispose();
+      maps.dispose();
     };
     // `rebuild` is not read: a restored context only asks for fresh v2 maps.
-  }, [gl, size, reflections, hybrid, hybridSize, invalidate, v2, rebuild, fixedLook]);
+  }, [gl, reflections, hybrid, hybridSize, invalidate, v2, rebuild, fixedLook]);
   return null;
 }
 
@@ -270,6 +268,25 @@ function Lighting({ look, reflections, fixedLook }: { look: StageLook; reflectio
       />}
       <StudioEnvironment size={sceneSize} intensity={1} reflections={reflections} hybrid={hybrid} hybridSize={stickerlessSize} fixedLook={fixedLook} />
     </>
+  );
+}
+
+/**
+ * The contact shadow on the floor and the key light's shadow map (high tier),
+ * both redrawn only on frames where something that casts or catches a shadow moved.
+ */
+function FloorShadow({ shadow, enabled }: { shadow: ContactShadow; enabled: boolean }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const shadows = useMemo(() => new StageShadows(), []);
+  useLayoutEffect(() => (enabled ? shadows.attach(gl) : undefined), [gl, shadows, enabled]);
+  useFrame(() => {
+    if (enabled) shadows.update(gl, scene, shadow);
+  });
+  return (
+    <group position={[0, FLOOR_Y, 0]} visible={enabled}>
+      <primitive object={shadow.object} dispose={null} />
+    </group>
   );
 }
 
@@ -505,19 +522,11 @@ interface SceneProps {
 /** Independent engines can share the studio's lighting, materials and animation pipeline. */
 export function CubeScene({ engine, rig, settings, reduced, zen = false, transportOpen = false, registry, onReady, controls }: SceneProps) {
   const [autoDegraded, setAutoDegraded] = useState(false);
-  // Auto: full shadows on fine pointers (desktop); touch devices get the medium
-  // tier — identical materials, no extra shadow passes. Sustained frame drops
-  // step either down to low.
   const coarse = useMemo(() => window.matchMedia('(pointer: coarse)').matches, []);
   // The App changes presentation at this breakpoint, remounting this canvas.
   // Wide touch devices retain the desktop pixel budget as well.
   const compactDpr = coarse && window.innerWidth < 1100;
-  const quality: RenderTier =
-    settings.quality === 'low' || (settings.quality === 'auto' && autoDegraded)
-      ? 'low'
-      : settings.quality === 'auto' && coarse
-        ? 'medium'
-        : 'high';
+  const quality = renderTier(settings.quality, coarse, autoDegraded);
   const highSetting = settings.quality === 'high';
   // The look asked for, and the one on screen: a new look is shown once its shaders are ready.
   const requested = useMemo<StageLook>(() => ({ style: settings.cubeStyle, finish: 'gloss', tier: quality }), [settings.cubeStyle, quality]);
@@ -571,19 +580,7 @@ export function CubeScene({ engine, rig, settings, reduced, zen = false, transpo
             {controls && <HoverIndicator hover={hover} engine={engine} style={look.style} />}
           </group>
           <group ref={floorRef} name="floor">
-            {/* Mounted once and switched off below the high tier: drei's ContactShadows never frees its
-                render targets or plane, so remounting it on every tier change would leak GPU memory. */}
-            <ContactShadows
-              visible={look.tier === 'high'}
-              frames={look.tier === 'high' ? Infinity : 0}
-              position={[0, FLOOR_Y, 0]}
-              scale={8.5}
-              blur={2.4}
-              far={3.4}
-              opacity={0.82}
-              resolution={512}
-              color="#000000"
-            />
+            <FloorShadow shadow={preparer.contactShadow} enabled={look.tier === 'high'} />
             {look.tier !== 'high' && <BlobShadow />}
             {controls && <Celebration reduced={reduced} zen={zen} />}
           </group>

@@ -23,23 +23,16 @@ import type { CubieKind } from '../../core/puzzle/cubies';
 import { FACES } from '../../core/puzzle/notation';
 import type { Face } from '../../core/puzzle/notation';
 import type { Finish } from '../../core/persistence/settings';
-import { PIECE_HALF, outlineCornerRadius } from './pieceGeometry';
-import type { PieceKind, PieceShape } from './pieceGeometry';
+import { PIECE_HALF, STICKERED_SHAPE, outlineCornerRadius } from './pieceGeometry';
+import type { PieceKind } from './pieceGeometry';
 import { createPieceMaterial } from './pieceMaterial';
 import { PIECE_FRAMES, faceletFrame } from './pieceFrames';
 import { acquirePieceMeshes, releasePieceMeshes } from './pieceMeshes';
 import type { PieceSet } from './pieceMeshes';
-import { PIECE_DETAIL } from './stickerlessResources';
+import { PIECE_DETAIL } from './renderTier';
 import type { RenderTier } from './renderTier';
 
-/** The black body design: flat faces, rounder centre and edge ends, a glossy edge roll. */
-export const STICKERED_SHAPE: PieceShape = {
-  id: 'stickered',
-  innerRadius: { center: 0.48, edge: 0.4, corner: 0.08 },
-  rimRadius: 0.07,
-  pillow: 0,
-  cubeEdgeRadius: 0.095,
-};
+export { STICKERED_SHAPE };
 
 /** Width of the black border between a sticker and its piece's edge. */
 export const STICKER_INSET = 0.088;
@@ -157,6 +150,7 @@ const TILE_SHAPES: ReadonlyArray<{ kind: PieceKind; mask: number }> = (() => {
   return [...seen.values()];
 })();
 
+/** Meshes are shaped when first read, so the materials can be compiled before them. */
 export interface StickeredResources {
   /** Canonical black bodies (turned per cubie by `PIECE_FRAMES`). */
   readonly bodies: PieceSet;
@@ -207,7 +201,7 @@ export function createStickeredResources(tier: RenderTier, finish: Finish): Stic
     });
   const bodyMaterials = { corner: bodyMaterial('corner', 3), edge: bodyMaterial('edge', 7), center: bodyMaterial('center', 11) };
 
-  const tiles = Object.fromEntries(TILE_SHAPES.map(({ kind, mask }) => [tileShapeKey(kind, mask), stickerGeometry(kind, mask, physical)]));
+  let tiles: Record<string, THREE.BufferGeometry> | null = null;
 
   // The mechanism's core, glimpsed between layers mid-turn.
   const core = new THREE.SphereGeometry(0.5, physical ? 32 : 16, physical ? 24 : 12);
@@ -242,7 +236,10 @@ export function createStickeredResources(tier: RenderTier, finish: Finish): Stic
   return {
     bodies,
     bodyMaterials,
-    tiles,
+    get tiles() {
+      tiles ??= Object.fromEntries(TILE_SHAPES.map(({ kind, mask }) => [tileShapeKey(kind, mask), stickerGeometry(kind, mask, physical)]));
+      return tiles;
+    },
     tileMaterials,
     core,
     coreMaterial,
@@ -254,7 +251,7 @@ export function createStickeredResources(tier: RenderTier, finish: Finish): Stic
       disposed = true;
       releasePieceMeshes(STICKERED_SHAPE, detail);
       Object.values(bodyMaterials).forEach((m) => m.dispose());
-      Object.values(tiles).forEach((g) => g.dispose());
+      if (tiles) Object.values(tiles).forEach((g) => g.dispose());
       for (const face of FACES) tileMaterials[face].forEach((m) => m.dispose());
       core.dispose();
       coreMaterial.dispose();

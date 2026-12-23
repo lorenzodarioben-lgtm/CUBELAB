@@ -108,13 +108,15 @@ float v2Sdf(vec3 p, int kind) {
   return ${pieceTerm('corner')};
 }
 vec3 v2SdfNormal(vec3 p, int kind) {
-  const vec2 k = vec2(1.0, -1.0);
   const float h = 0.0004;
-  return normalize(
-    k.xyy * v2Sdf(p + k.xyy * h, kind) +
-    k.yyx * v2Sdf(p + k.yyx * h, kind) +
-    k.yxy * v2Sdf(p + k.yxy * h, kind) +
-    k.xxx * v2Sdf(p + k.xxx * h, kind));
+  vec3 sum = vec3(0.0);
+  // The four corners of a tetrahedron. A start the compiler cannot see through (kind is never
+  // negative) keeps this a loop: unrolled, it inlines the whole SDF four times over.
+  for (int i = min(kind, 0); i < 4; i++) {
+    vec3 e = i == 0 ? vec3(1.0, -1.0, -1.0) : (i == 1 ? vec3(-1.0, -1.0, 1.0) : (i == 2 ? vec3(-1.0, 1.0, -1.0) : vec3(1.0)));
+    sum += e * v2Sdf(p + e * h, kind);
+  }
+  return normalize(sum);
 }
 ${centreNormals}
 `;

@@ -3,9 +3,12 @@ import { ServicesContext } from './app/context';
 import type { AppServices } from './app/context';
 import { Studio } from './app/studio';
 import { createUiStore } from './app/uiStore';
+import type { UiStore } from './app/uiStore';
 import { installDebugApi } from './app/debug';
 import { loadKPuzzle } from './core/puzzle/kpattern';
-import { browserStore } from './core/persistence/storage';
+import { browserStore, loadSettings } from './core/persistence/storage';
+import { preparePieceMeshes } from './components/cube/pieceMeshSource';
+import { renderTier } from './components/cube/renderTier';
 import { createSoundPlayer } from './core/audio/sound';
 import { prewarmScrambler } from './core/scramble/scrambler';
 import { OrbitRig } from './components/stage/orbitRig';
@@ -20,15 +23,37 @@ function readSharedScramble(): string | null {
   return text.slice(0, 400);
 }
 
+/** Resolves when the cube is on screen, or cannot be (no WebGL): at the latest after a few seconds. */
+function stageSettled(ui: UiStore): Promise<void> {
+  return new Promise((resolve) => {
+    const settle = () => {
+      stop();
+      window.clearTimeout(timer);
+      resolve();
+    };
+    const stop = ui.subscribe((state) => state.renderer !== 'loading' && settle());
+    const timer = window.setTimeout(settle, 5000);
+  });
+}
+
+/** Has the pieces of the cube about to be shown shaped while the renderer is still loading. */
+function shapePiecesAhead(): void {
+  const { cubeStyle, quality } = loadSettings(browserStore());
+  void preparePieceMeshes(cubeStyle, renderTier(quality, window.matchMedia('(pointer: coarse)').matches));
+}
+
 export async function createVirtual() {
+  shapePiecesAhead();
   const kpuzzle = await loadKPuzzle();
+  const sound = createSoundPlayer();
   const studio = new Studio({
     kpuzzle,
     storage: browserStore(),
-    sound: createSoundPlayer(),
+    sound,
     scheduleFrame: (callback) => requestAnimationFrame(() => callback()),
   });
-  const services: AppServices = { studio, ui: createUiStore(), rig: new OrbitRig() };
+  const ui = createUiStore();
+  const services: AppServices = { studio, ui, rig: new OrbitRig() };
   installDebugApi(studio, services.rig);
 
   const shared = readSharedScramble();
@@ -38,13 +63,19 @@ export async function createVirtual() {
     });
   }
 
-  // Boot the scramble/solver worker when the browser is idle so the first
-  // New Scramble is instant. Purely local computation; no network.
+  // Once the cube is on screen and the browser idle, ready the turn sounds and
+  // boot the scramble/solver worker, so the first turn and New Scramble are
+  // instant without either holding up the cube. Purely local computation.
   const idle = (cb: () => void) => {
     if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(cb, { timeout: 4000 });
     else window.setTimeout(cb, 2500);
   };
-  idle(() => void prewarmScrambler().catch(() => undefined));
+  void stageSettled(ui).then(() =>
+    idle(() => {
+      void sound.prepare?.();
+      idle(() => void prewarmScrambler().catch(() => undefined));
+    }),
+  );
   return {
     view: (
       <ServicesContext value={services}>

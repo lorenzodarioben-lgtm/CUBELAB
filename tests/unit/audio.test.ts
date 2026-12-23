@@ -5,11 +5,12 @@
  * quality is not something a unit test can judge; these pin the physical and
  * timing rules the sound is built on.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { EngineEvent, TurnStartEvent } from '../../src/core/engine/cubeEngine';
 import { mv } from '../../src/core/puzzle/notation';
 import type { Move } from '../../src/core/puzzle/notation';
-import { BANK_SIZES, prng, renderSoundBank } from '../../src/core/audio/synth';
+import { prng } from '../../src/core/prng';
+import { BANK_SIZES, loadSoundBank, renderSoundBank, soundBankLoaded } from '../../src/core/audio/synth';
 import { TurnPlanner, detentCrossings, intensityOf, slideEnvelope } from '../../src/core/audio/turnPlanner';
 import type { Voice } from '../../src/core/audio/turnPlanner';
 import { HARD_VOICE_CAP, createSoundPlayer, demoEvents } from '../../src/core/audio/sound';
@@ -19,7 +20,31 @@ const RATE = 48000;
 const peak = (x: Float32Array) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 const rms = (x: Float32Array) => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
 
+describe('before the recordings have loaded', () => {
+  it('is silent and opens no audio device until prepared, and never does while muted', async () => {
+    FakeContext.instances = [];
+    (globalThis as Record<string, unknown>).AudioContext = FakeContext;
+    try {
+      expect(soundBankLoaded()).toBe(false);
+      const muted = createSoundPlayer();
+      const player = createSoundPlayer();
+      player.setEnabled(true);
+      player.preview();
+      expect(player.stats()).toMatchObject({ enabled: true, context: 'none' });
+      expect(FakeContext.instances).toHaveLength(0);
+      await Promise.all([player.prepare!(), muted.prepare!()]);
+      expect(FakeContext.instances).toHaveLength(1);
+      player.motion(turn(mv('R', 1), performance.now(), 175));
+      expect(player.stats().started.slide).toBe(1);
+    } finally {
+      delete (globalThis as Record<string, unknown>).AudioContext;
+    }
+  });
+});
+
 describe('recorded cube samples', () => {
+  beforeAll(loadSoundBank);
+
   it('load at the requested sample rate, contain distinct takes and stay below clipping', () => {
     const bank = renderSoundBank(RATE);
     expect(bank.rate).toBe(RATE);
@@ -315,6 +340,7 @@ class FakeContext {
 }
 
 describe('Web Audio player', () => {
+  beforeAll(loadSoundBank);
   beforeEach(() => {
     FakeContext.instances = [];
     (globalThis as Record<string, unknown>).AudioContext = FakeContext;

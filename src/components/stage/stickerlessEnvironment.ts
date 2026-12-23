@@ -1,5 +1,6 @@
 /** Stickerless Gloss illumination; the Classic scene environment is untouched. */
 import * as THREE from 'three';
+import { createPrefilter } from './prefilter';
 import { HOME_POSE, sphericalPosition } from './orbitRig';
 
 // Approved Open Product Studio (Candidate B): exact tested source parameters.
@@ -115,7 +116,7 @@ export function renderStickerlessEnvironment(renderer: THREE.WebGLRenderer, size
     room.colors.map((color) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(room.radiance), side: THREE.BackSide })));
   scene.add(box);
   for (const panel of [...(options.fill === false ? [] : FILL), ...extra]) scene.add(emitter(panel));
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  const pmrem = createPrefilter(renderer);
   // Fill remains in both existing maps; the primary window keeps its existing shadow mask.
   const diffuse = pmrem.fromScene(scene, 0, 0.1, 80, { size });
   const key = options.key ?? WINDOW;

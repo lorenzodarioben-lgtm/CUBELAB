@@ -107,16 +107,17 @@ export function buildStickerlessChamferGeometry(detail: number, plan: ChamferPla
 }
 
 // Own only the replacement centre; edges/corners continue sharing the existing piece cache.
-const cache = new Map<string, { geometry: THREE.BufferGeometry; users: number }>();
+const cache = new Map<string, { geometry: THREE.BufferGeometry | null; users: number }>();
 const cacheKey = (detail: number, plan: ChamferPlan) => `${detail}:${plan.radius}:${plan.cornerRadius}`;
-export function acquireStickerlessChamferGeometry(detail: number, plan: ChamferPlan = CHAMFER_PLAN): THREE.BufferGeometry {
-  let entry = cache.get(cacheKey(detail, plan));
-  if (!entry) { entry = { geometry: buildStickerlessChamferGeometry(detail, plan), users: 0 }; cache.set(cacheKey(detail, plan), entry); }
-  entry.users++; return entry.geometry;
+/** Borrows the centre; the returned function builds it when first called. */
+export function acquireStickerlessChamferGeometry(detail: number, plan: ChamferPlan = CHAMFER_PLAN): () => THREE.BufferGeometry {
+  const key = cacheKey(detail, plan), entry = cache.get(key) ?? { geometry: null, users: 0 };
+  cache.set(key, entry); entry.users++;
+  return () => (entry.geometry ??= buildStickerlessChamferGeometry(detail, plan));
 }
 export function releaseStickerlessChamferGeometry(detail: number, plan: ChamferPlan = CHAMFER_PLAN): void {
   const entry = cache.get(cacheKey(detail, plan));
-  if (entry && entry.users > 0 && --entry.users === 0) entry.geometry.dispose();
+  if (entry && entry.users > 0 && --entry.users === 0) entry.geometry?.dispose();
 }
 
 /** Exact derivative of a centre's geometry (`plan`), preserving all production material response. */

@@ -4,13 +4,14 @@
  *
  * three.js compiles a material on the frame that first draws it, and the
  * driver's compile then blocks the main thread: about 2 s for Stickerless v2's
- * piece shader on a laptop, plus about 0.4 s for each prefilter shader of a new
- * environment-map size. A shader variant depends on far more than the material:
+ * piece shader on a laptop. A shader variant depends on far more than the material:
  * the scene's lights, whether they cast shadows, the size of the reflection
  * map, the render target. So a look is prepared exactly as it will be drawn: its
- * own materials and geometry, in a compile-only scene with that look's light rig
- * and placeholder maps of that look's sizes, plus the prefilter shaders those
- * maps are built with. Nothing is drawn or uploaded.
+ * own materials, in a compile-only scene with that look's light rig and
+ * placeholder maps of that look's sizes, plus the shaders those maps are built
+ * with, the shadow passes', and those of the hover outline and celebration that
+ * come later. Nothing is drawn or uploaded. Meanwhile the piece meshes are
+ * shaped, so the first frame has neither to wait for.
  *
  * Compiling only issues the work. Where the driver reports progress
  * (KHR_parallel_shader_compile: Chromium, WebKit) it then runs off the main
@@ -33,6 +34,10 @@ import * as THREE from 'three';
 import type { CubeStyle, Finish } from '../../core/persistence/settings';
 import { CubeVisuals } from '../cube/cubeResources';
 import type { RenderTier } from '../cube/cubeResources';
+import { preparePieceMeshes } from '../cube/pieceMeshSource';
+import { ContactShadow } from './contactShadow';
+import { createPrefilter } from './prefilter';
+import type { PmremInternals } from './prefilter';
 
 export interface StageLook {
   readonly style: CubeStyle;
@@ -136,14 +141,6 @@ function lightRig(look: StageLook): THREE.Scene {
   return scene;
 }
 
-/** PMREMGenerator internals (three r182) holding one map size's prefilter shaders. */
-interface PmremInternals {
-  _setSize?: (cubeSize: number) => void;
-  _allocateTargets?: () => THREE.WebGLRenderTarget;
-  _blurMaterial?: THREE.Material | null;
-  _ggxMaterial?: THREE.Material | null;
-}
-
 const flatCamera = new THREE.OrthographicCamera();
 
 /**
@@ -160,7 +157,7 @@ class PrefilterPrograms {
   prepare(renderer: THREE.WebGLRenderer, size: number, blur: boolean): Promise<void> {
     let entry = this.#sizes.get(size);
     if (!entry) {
-      const generator = new THREE.PMREMGenerator(renderer);
+      const generator = createPrefilter(renderer);
       const internals = generator as unknown as PmremInternals;
       try {
         internals._setSize!(size);
@@ -190,16 +187,28 @@ class PrefilterPrograms {
   }
 }
 
-/** Prefilter passes draw into half-float targets (no tone mapping, linear output): compile that variant. */
+/** The unlit materials a photographic studio is built from (`studioEnvironment`, `stickerlessEnvironment`). */
+const studioMaterials = (): THREE.Material[] => [
+  new THREE.MeshBasicMaterial({ side: THREE.BackSide }),
+  new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true }),
+  new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+  new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: new THREE.Texture() }),
+];
+
+/** Prefilter passes draw into render targets (no tone mapping, linear output): compile that variant. */
 function compileFiltering(renderer: THREE.WebGLRenderer, material: THREE.Material | null | undefined): Promise<void> {
-  if (!material) return Promise.resolve();
-  const scene = new THREE.Scene();
-  scene.add(new THREE.Mesh(new THREE.BufferGeometry(), material));
+  return material ? compileOffScreen(renderer, new THREE.Scene(), [material], flatCamera) : Promise.resolve();
+}
+
+/** Compiles `materials` as drawn into a render target, lit by `scene`. */
+function compileOffScreen(renderer: THREE.WebGLRenderer, scene: THREE.Scene, materials: readonly THREE.Material[], camera: THREE.Camera): Promise<void> {
+  const shapeless = new THREE.BufferGeometry();
+  scene.add(...materials.map((material) => new THREE.Mesh(shapeless, material)));
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   const previous = [renderer.getRenderTarget(), renderer.getActiveCubeFace(), renderer.getActiveMipmapLevel()] as const;
   renderer.setRenderTarget(target);
   try {
-    return compileInBackground(renderer, scene, flatCamera);
+    return compileInBackground(renderer, scene, camera);
   } finally {
     renderer.setRenderTarget(...previous);
     target.dispose();
@@ -218,6 +227,16 @@ export class LookPreparer {
   readonly #drawn = new Set<string>();
   readonly #prepared = new Map<string, Promise<void>>();
   readonly #prefilter = new PrefilterPrograms();
+  /** The floor's contact shadow (high tier): one per stage, whatever look it lies under. */
+  readonly contactShadow = new ContactShadow();
+  /** What three.js draws casters into the key light's shadow map with. */
+  readonly #casterDepth = new THREE.MeshDepthMaterial({ side: THREE.BackSide });
+  readonly #studio = studioMaterials();
+  /** The hover outline's and the celebration's variants, first drawn while someone is already playing. */
+  readonly #later: readonly THREE.Material[] = [
+    new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }),
+  ];
 
   attach(renderer: THREE.WebGLRenderer, camera: THREE.Camera): void {
     this.#renderer = renderer;
@@ -256,21 +275,37 @@ export class LookPreparer {
   #compile(renderer: THREE.WebGLRenderer, camera: THREE.Camera, look: StageLook): Promise<void> {
     const lighting = lookLighting(look);
     const rig = lightRig(look);
-    const { meshes, restore } = this.visuals(look.tier, look.finish).compileStandIns(look.style, placeholderMap(lighting.stickerlessSize));
+    const visuals = this.visuals(look.tier, look.finish);
+    const pieces = preparePieceMeshes(look.style, look.tier);
+    const { meshes, restore } = visuals.compileStandIns(look.style, placeholderMap(lighting.stickerlessSize));
     rig.add(...meshes);
+    const shapeless = new THREE.BufferGeometry();
+    for (const material of [...this.#later, ...(lighting.shadows ? this.contactShadow.compileOnScreen : [])]) rig.add(new THREE.Mesh(shapeless, material));
     // Shadow maps are switched with the tier; the variant follows the renderer's setting.
     const shadowMap = renderer.shadowMap.enabled;
     renderer.shadowMap.enabled = lighting.shadows;
-    let cube: Promise<void>;
+    const waits: Array<Promise<void>> = [];
     try {
-      cube = compileInBackground(renderer, rig, camera);
+      waits.push(compileInBackground(renderer, rig, camera));
+      if (lighting.shadows) {
+        const [depth, ...blurs] = this.contactShadow.compileOffScreen;
+        waits.push(compileOffScreen(renderer, lightRig(look), [this.#casterDepth, depth!], camera));
+        waits.push(compileOffScreen(renderer, new THREE.Scene(), blurs, camera));
+      }
     } finally {
       renderer.shadowMap.enabled = shadowMap;
       restore();
     }
-    const maps = [this.#prefilter.prepare(renderer, lighting.sceneSize, true)];
-    if (lighting.stickerlessSize !== lighting.sceneSize) maps.push(this.#prefilter.prepare(renderer, lighting.stickerlessSize, false));
-    return Promise.all([cube, ...maps]).then(() => undefined);
+    waits.push(compileOffScreen(renderer, new THREE.Scene(), this.#studio, camera));
+    waits.push(this.#prefilter.prepare(renderer, lighting.sceneSize, true));
+    if (lighting.stickerlessSize !== lighting.sceneSize) waits.push(this.#prefilter.prepare(renderer, lighting.stickerlessSize, false));
+    // The compiles are on their way: shape what is left to shape while they run.
+    waits.push(
+      pieces.then(() => {
+        if (this.#visuals.get(visualsKey(look)) === visuals) visuals.buildMeshes(look.style);
+      }),
+    );
+    return Promise.all(waits).then(() => undefined);
   }
 
   /**
@@ -312,5 +347,7 @@ export class LookPreparer {
 
   dispose(): void {
     this.keep(null, []);
+    this.contactShadow.dispose();
+    for (const material of [this.#casterDepth, ...this.#studio, ...this.#later]) material.dispose();
   }
 }

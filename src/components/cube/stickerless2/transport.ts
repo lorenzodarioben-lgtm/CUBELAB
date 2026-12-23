@@ -42,7 +42,8 @@
  * GPUs index slowly), with one formula call per edge so the shader stays small
  * enough to compile quickly (ANGLE's Direct3D compiler slows sharply with code
  * size). The three faces stay three calls: a loop over them compiles faster
- * still but runs measurably slower.
+ * still but runs measurably slower. The loop over boxes is bounded by their
+ * number, which the compiler cannot unroll into two copies of all this.
  */
 import { PIECE_HALF } from '../pieceGeometry';
 
@@ -299,8 +300,7 @@ void v2GatherOther(bool moving, V2Boxes boxes, vec3 p, vec3 nrm, bool bounce, in
   vec3 op = v2ToOther(moving, p);
   vec3 on = v2ToOther(moving, nrm);
   vec3 towardOther = vec3(0.0);
-  for (int b = 0; b < 2; b++) {
-    if (b >= boxes.n) break;
+  for (int b = 0; b < boxes.n; b++) {
     vec3 c = b == 0 ? boxes.c0 : boxes.c1;
     vec3 h = b == 0 ? boxes.h0 : boxes.h1;
     // Entirely below the horizon: nothing to see.

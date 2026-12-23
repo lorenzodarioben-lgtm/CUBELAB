@@ -17,7 +17,6 @@ import type { PieceKind } from './pieceGeometry';
 import type { HoverState } from './hoverState';
 import { STICKER_HALF, stickerRadii } from './stickeredResources';
 
-const KINDS: readonly PieceKind[] = ['center', 'edge', 'corner'];
 const RING_INSET = 0.035;
 const RING_WIDTH = 0.028;
 /** Visual minimum radius for the ring's corners. */
@@ -80,35 +79,40 @@ function stickeredRing(kind: PieceKind, shape: number): THREE.ShapeGeometry {
   );
 }
 
+/** Every outline the indicator shows (per style, piece kind and corner combination), built the first time it is needed. */
+class HoverOutlines {
+  readonly #built = new Map<string, THREE.ShapeGeometry>();
+
+  get(style: CubeStyle, kind: PieceKind, shape: number): THREE.ShapeGeometry {
+    const key = `${style}/${kind}/${shape}`;
+    let outline = this.#built.get(key);
+    if (!outline) {
+      outline = style === 'stickered' ? stickeredRing(kind, shape) : stickerlessRing(kind, shape);
+      this.#built.set(key, outline);
+    }
+    return outline;
+  }
+
+  dispose(): void {
+    for (const outline of this.#built.values()) outline.dispose();
+    this.#built.clear();
+  }
+}
+
 export function HoverIndicator({ hover, engine, style }: { hover: HoverState; engine: CubeEngine; style: CubeStyle }) {
   const invalidate = useThree((s) => s.invalidate);
   const meshRef = useRef<THREE.Mesh>(null);
-  // Every outline the indicator can show, built once: one for the tiles and,
-  // per piece kind, the sixteen corner combinations (four occur on a 3×3).
-  const geometries = useMemo(
-    () => ({
-      stickered: Object.fromEntries(KINDS.map((kind) => [kind, Array.from({ length: 16 }, (_, shape) => stickeredRing(kind, shape))])) as Record<
-        PieceKind,
-        THREE.ShapeGeometry[]
-      >,
-      stickerless: Object.fromEntries(KINDS.map((kind) => [kind, Array.from({ length: 16 }, (_, shape) => stickerlessRing(kind, shape))])) as Record<
-        PieceKind,
-        THREE.ShapeGeometry[]
-      >,
-    }),
-    [],
-  );
+  const outlines = useMemo(() => new HoverOutlines(), []);
   const material = useMemo(
     () => new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }),
     [],
   );
   useEffect(
     () => () => {
-      Object.values(geometries.stickered).forEach((set) => set.forEach((g) => g.dispose()));
-      Object.values(geometries.stickerless).forEach((set) => set.forEach((g) => g.dispose()));
+      outlines.dispose();
       material.dispose();
     },
-    [geometries, material],
+    [outlines, material],
   );
   useEffect(() => hover.subscribe(() => invalidate()), [hover, invalidate]);
 
@@ -121,12 +125,12 @@ export function HoverIndicator({ hover, engine, style }: { hover: HoverState; en
     // The outline marks a lattice position, so hide it while any layer is moving.
     mesh.visible = hover.visible && !engine.isAnimating();
     if (mesh.visible) {
-      mesh.geometry = geometries[style][hover.kind][hover.shape]!;
+      mesh.geometry = outlines.get(style, hover.kind, hover.shape);
       mesh.position.copy(hover.position);
       mesh.quaternion.copy(hover.quaternion);
       mesh.translateZ(lift);
     }
   });
 
-  return <mesh ref={meshRef} geometry={geometries.stickerless.center[15]} material={material} visible={false} renderOrder={3} />;
+  return <mesh ref={meshRef} material={material} visible={false} renderOrder={3} />;
 }

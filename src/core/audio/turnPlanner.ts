@@ -26,7 +26,8 @@ import { easeInOutCubic, easeSnap } from '../engine/cubeEngine';
 import type { DragMotionEvent, EngineEvent, MoveSource, TurnEasing, TurnStartEvent } from '../engine/cubeEngine';
 import { isRotation, isSlice } from '../puzzle/notation';
 import type { Move } from '../puzzle/notation';
-import { BANK_SIZES, prng } from './synth';
+import { prng } from '../prng';
+import { BANK_SIZES } from './synth';
 
 export type Voice =
   | {

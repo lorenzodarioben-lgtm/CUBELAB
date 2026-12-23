@@ -1,3 +1,4 @@
+import '../stage/sceneElements';
 import { useEffect, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { ContactShadows, OrbitControls } from '@react-three/drei';

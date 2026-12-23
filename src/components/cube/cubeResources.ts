@@ -24,7 +24,6 @@ import { STICKERLESS_SURFACE, createStickerlessResources } from './stickerlessRe
 import type { StickerlessResources } from './stickerlessResources';
 import type { RenderTier } from './renderTier';
 import type { VisualTurn } from '../../core/engine/cubeEngine';
-import { CUBIE_DEFS } from '../../core/puzzle/cubies';
 import type { CubieOrientations } from '../../core/puzzle/cubies';
 import { STICKERLESS_RENDERER } from './stickerless2/flag';
 import type { StickerlessRenderer } from './stickerless2/flag';
@@ -155,30 +154,41 @@ export class CubeVisuals {
     this.#stickerless?.setCells?.(cubies);
   }
 
+  /** Shapes every mesh `style` shows, so the frame that first draws it does not have to. */
+  buildMeshes(style: CubeStyle): void {
+    if (style === 'stickered') {
+      const { bodies, tiles } = this.stickered;
+      void [bodies.corner, bodies.edge, bodies.center, tiles];
+    } else {
+      const { pieces } = this.stickerless;
+      void [pieces.corner, pieces.edge, pieces.center];
+    }
+  }
+
   /**
    * Stand-ins for `style`'s pieces, core and face letters in a compile-only
-   * scene: they share the real geometry and materials, which together decide
-   * the shader variant. Until `restore()`, Stickerless reflects `environment`
+   * scene, with the real materials. The variants here depend on nothing in the
+   * geometry, so none is needed (nor waited for) to compile them. Until `restore()`, Stickerless reflects `environment`
    * (a placeholder the size of the map it will be drawn with).
    */
   compileStandIns(style: CubeStyle, environment: THREE.Texture): { meshes: THREE.Mesh[]; restore: () => void } {
     const meshes: THREE.Mesh[] = [];
-    const add = (geometry: THREE.BufferGeometry, material: THREE.Material) => meshes.push(new THREE.Mesh(geometry, material));
+    const shapeless = new THREE.BufferGeometry();
+    const add = (material: THREE.Material) => meshes.push(new THREE.Mesh(shapeless, material));
     let restore = () => {};
     if (style === 'stickered') {
       const res = this.stickered;
-      (['corner', 'edge', 'center'] as const).forEach((kind) => add(res.bodies[kind], res.bodyMaterials[kind]));
-      const tile = Object.values(res.tiles)[0]!;
-      Object.values(res.tileMaterials).flat().forEach((m) => add(tile, m));
-      add(res.core, res.coreMaterial);
+      (['corner', 'edge', 'center'] as const).forEach((kind) => add(res.bodyMaterials[kind]));
+      Object.values(res.tileMaterials).flat().forEach(add);
+      add(res.coreMaterial);
     } else {
       const res = this.stickerless;
-      res.materials.forEach((m, id) => add(res.pieces[CUBIE_DEFS[id]!.kind], m));
-      add(res.core, res.coreMaterial);
+      res.materials.forEach(add);
+      add(res.coreMaterial);
       res.setEnvironment(environment, environment);
       restore = () => res.setEnvironment(this.#stickerlessEnv, this.#stickerlessDiffuse);
     }
-    for (const face of FACES) add(this.label, this.labelMaterials[face]);
+    for (const face of FACES) add(this.labelMaterials[face]);
     return { meshes, restore };
   }
 

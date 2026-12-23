@@ -26,18 +26,19 @@ import { FACES } from '../../../core/puzzle/notation';
 import type { Face } from '../../../core/puzzle/notation';
 import type { Finish } from '../../../core/persistence/settings';
 import type { VisualTurn } from '../../../core/engine/cubeEngine';
-import { prng } from '../../../core/audio/synth';
+import { prng } from '../../../core/prng';
 import { CUBIE_DEFS } from '../../../core/puzzle/cubies';
 import type { CubieOrientations } from '../../../core/puzzle/cubies';
 import { mulVec } from '../../../core/puzzle/geometry';
 import { PIECE_FRAMES } from '../pieceFrames';
 import { STICKERLESS_SHAPE } from '../pieceGeometry';
 import { acquirePieceMeshes, releasePieceMeshes } from '../pieceMeshes';
+import { PIECE_DETAIL } from '../renderTier';
 import type { RenderTier } from '../renderTier';
 import { STICKERLESS_CENTRE_MESH } from '../stickerlessCenterGeometry';
 import { acquireStickerlessChamferGeometry, releaseStickerlessChamferGeometry } from '../stickerlessChamferGeometry';
 import { applyStrongHybrid } from '../stickerlessHybrid';
-import { PIECE_DETAIL } from '../stickerlessResources';
+import { piecesWithCentre } from '../stickerlessResources';
 import type { StickerlessResources } from '../stickerlessResources';
 import { KIND_INDEX, V2_CENTRE_PLAN } from './shape';
 import { createMechanismMaterialV2, createPieceMaterialV2, createTurnUniforms } from './material';
@@ -61,7 +62,7 @@ function buildMechanism(tier: RenderTier): THREE.BufferGeometry {
 export function createStickerlessV2Resources(tier: RenderTier, _finish: Finish): StickerlessResources {
   const detail = PIECE_DETAIL[tier];
   const shared = acquirePieceMeshes(STICKERLESS_SHAPE, detail, STICKERLESS_CENTRE_MESH);
-  const pieces = { ...shared, center: acquireStickerlessChamferGeometry(detail, V2_CENTRE_PLAN) };
+  const pieces = piecesWithCentre(shared, acquireStickerlessChamferGeometry(detail, V2_CENTRE_PLAN));
   const palette = Object.fromEntries(FACES.map((face) => [face, new THREE.Color(V2_PALETTE[face])])) as Record<Face, THREE.Color>;
   const turn = createTurnUniforms();
   // Production's deterministic per-piece finish variation (same seed and order).

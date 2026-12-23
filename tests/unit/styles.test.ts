@@ -342,7 +342,7 @@ describe('cube resources in a compile-only scene', () => {
     delete (globalThis as Record<string, unknown>).document;
   });
 
-  it('stand in with the real geometry and materials, and give Stickerless its map back afterwards', async () => {
+  it('stand in with the real materials, before any mesh is shaped, and give Stickerless its map back afterwards', async () => {
     const { CubeVisuals } = await import('../../src/components/cube/cubeResources');
     const visuals = new CubeVisuals('high', 'gloss');
     const map = new THREE.Texture();
@@ -353,11 +353,17 @@ describe('cube resources in a compile-only scene', () => {
     for (const [i, m] of res.materials.entries()) {
       const mesh = stickerless.meshes[i]!;
       expect(mesh.material).toBe(m);
-      expect(mesh.geometry).toBe(res.pieces[CUBIE_DEFS[i]!.kind]);
       expect((m as THREE.MeshStandardMaterial).envMap).toBe(placeholder);
     }
-    expect(stickerless.meshes.some((mesh) => mesh.material === res.coreMaterial && mesh.geometry === res.core)).toBe(true);
-    expect(stickerless.meshes.filter((mesh) => mesh.geometry === visuals.label)).toHaveLength(6);
+    expect(stickerless.meshes.some((mesh) => mesh.material === res.coreMaterial)).toBe(true);
+    const letters = new Set(Object.values(visuals.labelMaterials));
+    expect(stickerless.meshes.filter((mesh) => letters.has(mesh.material as THREE.Material))).toHaveLength(6);
+    // The variants here depend on nothing a mesh carries: no tangents, vertex colours or morph targets.
+    const drawn = [...Object.values(res.pieces), res.core, visuals.label, ...Object.values(visuals.stickered.bodies), ...Object.values(visuals.stickered.tiles)];
+    for (const geometry of drawn.filter((g) => g instanceof THREE.BufferGeometry)) {
+      expect(Object.keys(geometry.attributes).filter((name) => !['position', 'normal', 'uv'].includes(name))).toEqual([]);
+      expect(geometry.morphAttributes).toEqual({});
+    }
     stickerless.restore();
     for (const m of res.materials) expect((m as THREE.MeshStandardMaterial).envMap).toBe(map);
     // Classic stand-ins leave Stickerless's map alone.

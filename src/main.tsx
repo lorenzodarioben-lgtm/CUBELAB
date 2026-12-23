@@ -89,7 +89,8 @@ window.addEventListener('beforeunload', (e) => {
 });
 void route();
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  // It downloads the whole app for offline use: let the studio load and settle first.
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    window.setTimeout(() => void navigator.serviceWorker.register('/sw.js').catch(() => undefined), 3000);
   });
 }

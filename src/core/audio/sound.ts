@@ -9,16 +9,17 @@
  * master gain (the volume setting) and a limiter, so rapid sequences can never
  * clip.
  *
- * Nothing plays unless the user enables sound. The AudioContext is created
- * lazily when sound is enabled and resumed on the next user gesture if the
- * browser started it suspended. Voices are capped; every node is released
- * when its source ends.
+ * Nothing plays unless the user enables sound. Loading the recordings and
+ * creating an AudioContext would hold up the page, so both wait for `prepare`
+ * (once the cube is on screen) or the first sound asked for. A context the
+ * browser starts suspended is resumed on the next user gesture. Voices are
+ * capped; every node is released when its source ends.
  */
 import type { EngineEvent, TurnStartEvent } from '../engine/cubeEngine';
 import { mv } from '../puzzle/notation';
 import type { Move } from '../puzzle/notation';
 import { moveQuarterTurns } from '../puzzle/geometry';
-import { renderSoundBank } from './synth';
+import { loadSoundBank, renderSoundBank, soundBankLoaded } from './synth';
 import { TurnPlanner } from './turnPlanner';
 import type { Voice } from './turnPlanner';
 
@@ -34,6 +35,8 @@ export interface SoundStats {
 }
 
 export interface SoundPlayer {
+  /** Readies the recordings (and, with sound on, the audio device) ahead of the first turn. */
+  prepare?(): Promise<void>;
   setEnabled(enabled: boolean): void;
   /** 0…1 (perceptual: applied squared). */
   setVolume(volume: number): void;
@@ -305,6 +308,7 @@ export async function renderDemo(volume = 0.7, rate = 48000): Promise<{ rate: nu
   const last = events[events.length - 1]!;
   const ctx = new OfflineAudioContext(1, Math.ceil(((last.type === 'commit' ? last.at : 0) / 1000 + 0.6) * rate), rate);
   const { input } = masterChain(ctx, volume);
+  await loadSoundBank();
   const executor = new VoiceExecutor(ctx, input, toBuffers(ctx), (at) => at / 1000);
   const planner = new TurnPlanner({ seed: 7 });
   for (const event of events) for (const voice of planner.plan(event)) executor.play(voice);
@@ -348,6 +352,10 @@ export function createSoundPlayer(): SoundPlayer {
 
   const live = (): { ctx: AudioContext; executor: VoiceExecutor; master: GainNode } | null => {
     if (!enabled) return null;
+    if (!soundBankLoaded()) {
+      void prepare();
+      return null;
+    }
     try {
       if (!ctx) {
         ctx = new AudioContext({ latencyHint: 'interactive' });
@@ -363,6 +371,12 @@ export function createSoundPlayer(): SoundPlayer {
       return null;
     }
   };
+
+  const prepare = () =>
+    loadSoundBank().then(
+      () => void live(),
+      () => undefined, // Without its recordings the cube is silent; the next sound tries again.
+    );
 
   const tone = (freq: number, type: OscillatorType, start: number, peak: number, length: number) => {
     const l = live();
@@ -385,11 +399,13 @@ export function createSoundPlayer(): SoundPlayer {
   };
 
   return {
+    prepare,
     setEnabled(value) {
       if (value && !enabled) planner.reset();
       enabled = value;
-      if (value) live();
-      else executor?.play({ kind: 'stop-all', at: 0 });
+      // Before the recordings load, `prepare` opens the device; at boot that is once the cube is shown.
+      if (value && soundBankLoaded()) live();
+      if (!value) executor?.play({ kind: 'stop-all', at: 0 });
     },
     setVolume(value) {
       volume = Math.min(1, Math.max(0, value));
