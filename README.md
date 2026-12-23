@@ -9,9 +9,9 @@
 
 <br>
 
-<a href="docs/media/cubelab-showcase.mp4"><img src="docs/media/cubelab-showcase.webp" alt="A one-minute tour of CUBELAB: turning the cube by hand, scrambling, auto solve, switching cube styles, the Speed Timer, guided scrambles, analytics and the phone layout" width="960"></a>
+<a href="https://cubelab-ten.vercel.app/showcase.mp4"><img src="docs/media/cubelab-showcase.webp" alt="A one-minute tour of CUBELAB: turning the cube by hand, scrambling, auto solve, switching cube styles, the Speed Timer, guided scrambles, analytics and the phone layout" width="960"></a>
 
-<sub><a href="docs/media/cubelab-showcase.mp4"><b>Watch in 1080p60, with the real turn sounds</b></a></sub>
+<sub><a href="https://cubelab-ten.vercel.app/showcase.mp4"><b>Watch in 1080p60, with the real turn sounds</b></a></sub>
 
 </div>
 

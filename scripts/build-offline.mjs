@@ -12,7 +12,8 @@ async function filesIn(dir) {
 }
 
 // Browsers with service workers and modules all read .woff2; the .woff fallbacks would never be used.
-const files = (await filesIn(root)).filter((file) => !file.endsWith(`${sep}sw.js`) && !file.endsWith('.woff')).sort();
+// The showcase film is only for the README's link.
+const files = (await filesIn(root)).filter((file) => !file.endsWith(`${sep}sw.js`) && !/\.(woff|mp4)$/.test(file)).sort();
 const urls = files.map((file) => `/${relative(root, file).split(sep).join('/')}`);
 const hash = createHash('sha256');
 for (const file of files) {

@@ -30,14 +30,14 @@ The film in the README is recorded from the production build and edited in code:
 
 ```bash
 node scripts/demo/record.mjs .tmp/film      # each scene, frame by frame, plus its sound
-node scripts/demo/encode.mjs .tmp/film      # cut, captions, pointer → docs/media/cubelab-showcase.mp4
+node scripts/demo/encode.mjs .tmp/film      # cut, captions, pointer → public/showcase.mp4
 python scripts/demo/preview.py              # the animated WebP shown in the README (needs opencv-python and pillow)
 ```
 
 `scripts/demo/scenes.mjs` is the script: it drives the real app with real input. While a scene records, the page's
 clock only advances 1/60 s per captured frame, so the result is smooth on any machine. Turn sounds are rendered on the
 same clock. Set `SHARP=1.3333` on `record.mjs` to capture at 1440p for a crisper 1080p film, or `EVERY=15` on `record.mjs` for a quick draft.
-Encoding uses an installed Google Chrome.
+Encoding uses an installed Google Chrome. The site hosts the full film, because GitHub does not play video files this large.
 
 ## Loading and smoothness
 

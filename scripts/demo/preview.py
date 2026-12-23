@@ -8,7 +8,7 @@ import cv2
 from PIL import Image
 
 film, out, width, fps, quality = (sys.argv[1:] + [None] * 5)[:5]
-film = film or 'docs/media/cubelab-showcase.mp4'
+film = film or 'public/showcase.mp4'
 out = out or 'docs/media/cubelab-showcase.webp'
 width, fps, quality = int(width or 960), float(fps or 20), int(quality or 84)
 

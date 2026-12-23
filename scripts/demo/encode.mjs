@@ -12,7 +12,7 @@ import { film } from './scenes.mjs';
 
 const args = process.argv.slice(2);
 const stillAt = args.includes('--still') ? args.splice(args.indexOf('--still'), 2)[1].split(',').map(Number) : null;
-const [frames, target = 'docs/media/cubelab-showcase.mp4'] = args;
+const [frames, target = 'public/showcase.mp4'] = args;
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
 const FPS = 60;
