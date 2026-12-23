@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 28" width="960" height="28" role="img" aria-label="A row of cube stickers">
+  <style>
+    rect { animation: wave 4.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center }
+    @keyframes wave { 0%, 22%, 100% { transform: none; opacity: .92 } 10% { transform: scale(.62) rotate(90deg); opacity: 1 } }
+    @media (prefers-reduced-motion: reduce) { rect { animation: none } }
+  </style>
+  <rect x="58" y="6" width="16" height="16" rx="4" fill="#f2efe8" stroke="#8884"  style="animation-delay:0.00s"/>
+  <rect x="94" y="6" width="16" height="16" rx="4" fill="#f5c518" style="animation-delay:0.09s"/>
+  <rect x="130" y="6" width="16" height="16" rx="4" fill="#0a9a48" style="animation-delay:0.18s"/>
+  <rect x="166" y="6" width="16" height="16" rx="4" fill="#1259d1" style="animation-delay:0.27s"/>
+  <rect x="202" y="6" width="16" height="16" rx="4" fill="#d01022" style="animation-delay:0.36s"/>
+  <rect x="238" y="6" width="16" height="16" rx="4" fill="#f26a1b" style="animation-delay:0.45s"/>
+  <rect x="274" y="6" width="16" height="16" rx="4" fill="#f2efe8" stroke="#8884"  style="animation-delay:0.54s"/>
+  <rect x="310" y="6" width="16" height="16" rx="4" fill="#f5c518" style="animation-delay:0.63s"/>
+  <rect x="346" y="6" width="16" height="16" rx="4" fill="#0a9a48" style="animation-delay:0.72s"/>
+  <rect x="382" y="6" width="16" height="16" rx="4" fill="#1259d1" style="animation-delay:0.81s"/>
+  <rect x="418" y="6" width="16" height="16" rx="4" fill="#d01022" style="animation-delay:0.90s"/>
+  <rect x="454" y="6" width="16" height="16" rx="4" fill="#f26a1b" style="animation-delay:0.99s"/>
+  <rect x="490" y="6" width="16" height="16" rx="4" fill="#f2efe8" stroke="#8884"  style="animation-delay:1.08s"/>
+  <rect x="526" y="6" width="16" height="16" rx="4" fill="#f5c518" style="animation-delay:1.17s"/>
+  <rect x="562" y="6" width="16" height="16" rx="4" fill="#0a9a48" style="animation-delay:1.26s"/>
+  <rect x="598" y="6" width="16" height="16" rx="4" fill="#1259d1" style="animation-delay:1.35s"/>
+  <rect x="634" y="6" width="16" height="16" rx="4" fill="#d01022" style="animation-delay:1.44s"/>
+  <rect x="670" y="6" width="16" height="16" rx="4" fill="#f26a1b" style="animation-delay:1.53s"/>
+  <rect x="706" y="6" width="16" height="16" rx="4" fill="#f2efe8" stroke="#8884"  style="animation-delay:1.62s"/>
+  <rect x="742" y="6" width="16" height="16" rx="4" fill="#f5c518" style="animation-delay:1.71s"/>
+  <rect x="778" y="6" width="16" height="16" rx="4" fill="#0a9a48" style="animation-delay:1.80s"/>
+  <rect x="814" y="6" width="16" height="16" rx="4" fill="#1259d1" style="animation-delay:1.89s"/>
+  <rect x="850" y="6" width="16" height="16" rx="4" fill="#d01022" style="animation-delay:1.98s"/>
+  <rect x="886" y="6" width="16" height="16" rx="4" fill="#f26a1b" style="animation-delay:2.07s"/>
+</svg>

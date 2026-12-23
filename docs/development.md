@@ -20,9 +20,13 @@ npx playwright install chromium firefox webkit   # once, for the browser tests
 | `npm run screenshots` | Re-capture `artifacts/after/*.png` |
 | `node scripts/capture-style-matrix.mjs` | Both cube styles side by side → `artifacts/styles/` |
 | `node scripts/capture-style-previews.mjs` | Re-render the two Settings previews in `src/assets/cube-styles/` |
+| `node scripts/capture-patterns.mjs` | Render the README's pattern gallery from the live site → `docs/media/patterns/` (needs Python with pillow) |
 | `node scripts/render-audio-demo.mjs` | Render the turn-sound demonstration to `artifacts/audio/turn-demo.wav` |
 
 The capture scripts need `npm run preview` running in another shell.
+
+Every push to `main` and every pull request runs the typecheck, lint, unit tests and build on GitHub Actions
+(`.github/workflows/ci.yml`). The browser tests need a GPU to be meaningful, so run those locally.
 
 ## The showcase video
 
